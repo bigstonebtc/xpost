@@ -8,6 +8,7 @@ import tweepy
 
 from app.logger import get_logger
 from app.services import posting_mode
+from app.services.tor import lookup_exit_ip
 from app.user_registry import UserConfig, get_user_config
 from app.utils.rate_limit import RateLimitExceeded, check_and_record
 
@@ -87,6 +88,65 @@ class PostResult:
     error_code: Optional[str] = None
     error_message: Optional[str] = None
     retry_attempt: int = 0
+    tor_exit_ip: Optional[str] = None
+
+
+# X のエラーレスポンス本文から error_message に残す最大文字数
+_ERROR_BODY_MAX = 1000
+
+
+def describe_x_error(e: tweepy.errors.HTTPException) -> str:
+    """X API のエラーを、原因が分かる文章にする。
+
+    tweepy の例外メッセージは本文の errors / detail しか拾わず、本文が JSON でないと
+    「403 Forbidden」だけになる。そこでレスポンス本文を直接読み、
+    - JSON なら title / detail / reason / errors[].message などのテキストを並べる
+      （どれも無ければ JSON をそのまま残す）
+    - 空や JSON でない（Tor の出口IPで弾かれた HTML など）場合は本文の先頭部分をそのまま残す
+    """
+    resp = e.response
+    status = getattr(resp, "status_code", "UNKNOWN")
+    reason = getattr(resp, "reason", "") or ""
+    head = f"{status} {reason}".strip()
+
+    try:
+        body = resp.text or ""
+    except Exception:
+        body = ""
+    if not body.strip():
+        return f"{head}\n(レスポンス本文なし)"
+
+    try:
+        data = resp.json()
+    except Exception:
+        data = None
+
+    if isinstance(data, dict):
+        lines = []
+        for key in ("title", "detail", "reason", "type"):
+            if isinstance(data.get(key), str) and data[key].strip():
+                lines.append(f"{key}: {data[key].strip()}")
+        errors = data.get("errors") or []
+        if isinstance(data.get("error"), (str, dict)):
+            errors = list(errors) + [data["error"]]
+        for err in errors:
+            if isinstance(err, str):
+                lines.append(f"error: {err}")
+            elif isinstance(err, dict):
+                code = err.get("code")
+                msg = err.get("message") or err.get("detail") or err.get("title")
+                if msg:
+                    lines.append(f"error: {f'{code} - ' if code is not None else ''}{msg}")
+        if lines:
+            return head + "\n" + "\n".join(lines)
+
+    # JSON だが説明が見つからない、または JSON でない場合は本文の先頭をそのまま残す
+    snippet = " ".join(body.split())[:_ERROR_BODY_MAX]
+    return f"{head}\n本文（先頭）: {snippet}"
+
+
+def _one_line(text: str) -> str:
+    return " / ".join(l.strip() for l in (text or "").splitlines() if l.strip())
 
 
 _MAX_RETRIES = 3
@@ -96,19 +156,31 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
     """Tor経由投稿のリトライ・エラー分類ロジック。
 
     - Tor接続エラー（プロキシに繋がらない等）: 最大3回リトライ（30秒→60秒待機）
-    - X APIエラー（4xx/5xx）: リトライせず即座に失敗として返す
+    - X APIエラー（4xx/5xx）: リトライせず即座に失敗として返す。X が返した本文を error_message に残す
     - RateLimitExceeded（アプリ内レート制限）: リトライ・分類の対象外。呼び出し元にそのまま送出する
+
+    tor モードでは、X への接続ができた場合（成功・X APIエラー）に Tor 出口IPを調べて
+    PostResult.tor_exit_ip とログに残す。
     """
     posting_logger = get_logger(user_id, "posting")
     mode = posting_mode.get_mode(user_id)
     retry_attempt = 0
+
+    def exit_ip() -> Optional[str]:
+        if mode != "tor":
+            return None
+        cfg = get_user_config(user_id)
+        return lookup_exit_ip(cfg.tor_proxy) if cfg else None
 
     while True:
         try:
             x_id = post_tweet(user_id, content, image_path)
             if retry_attempt:
                 posting_logger.info(f"tweet_id={tweet_id} retry succeeded after {retry_attempt} attempt(s)")
-            return PostResult(ok=True, x_tweet_id=x_id, posted_via_tor=(mode == "tor"), retry_attempt=retry_attempt)
+            return PostResult(
+                ok=True, x_tweet_id=x_id, posted_via_tor=(mode == "tor"), retry_attempt=retry_attempt,
+                tor_exit_ip=exit_ip(),
+            )
 
         except RateLimitExceeded:
             raise
@@ -144,14 +216,19 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
 
         except tweepy.errors.HTTPException as e:
             status_code = getattr(e.response, "status_code", "UNKNOWN")
+            message = describe_x_error(e)
+            tor_exit_ip = exit_ip()
+            if mode == "tor":
+                # IPで弾かれたかどうかを後から判断できるよう、詳細にも出口IPを残す
+                message += f"\ntor_exit_ip: {tor_exit_ip or '取得できませんでした'}"
             posting_logger.error(
                 f"tweet_id={tweet_id} status=failed error_code=X_API_{status_code} "
-                f"error_message=\"{e}\" posted_via_tor={mode == 'tor'}"
+                f"error_message=\"{_one_line(message)}\" posted_via_tor={mode == 'tor'} tor_exit_ip={tor_exit_ip}"
             )
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),
-                error_code=f"X_API_{status_code}", error_message=str(e),
-                retry_attempt=retry_attempt,
+                error_code=f"X_API_{status_code}", error_message=message,
+                retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip,
             )
 
         except Exception as e:

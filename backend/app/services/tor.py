@@ -65,6 +65,17 @@ def check_status(tor_proxy: str, tor_timeout: int) -> dict:
     return result
 
 
+def lookup_exit_ip(tor_proxy: str, timeout: int = 10) -> str | None:
+    """投稿ログ用に、いまの Tor 出口IPを調べる。取れなければ None（投稿処理は止めない）。
+    同じ Tor プロキシ経由で調べるので、多くの場合は直前の X への接続と同じ回線（出口）になるが、
+    Tor が回線を切り替えた直後などは異なることがある（目安として扱う）。"""
+    try:
+        resp = requests.get(_CHECK_URL, proxies={"http": tor_proxy, "https": tor_proxy}, timeout=timeout)
+        return resp.json().get("IP")
+    except Exception:
+        return None
+
+
 def get_cached_status() -> dict:
     return _last_status
 

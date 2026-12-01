@@ -54,6 +54,7 @@ def _execute_post(user_id: str, tweet_id: int):
                 Path(image_path).unlink(missing_ok=True)
             posting_logger.info(
                 f"posted tweet_id={tweet_id} x_id={result.x_tweet_id} posted_via_tor={result.posted_via_tor} "
+                f"tor_exit_ip={result.tor_exit_ip} "
                 f"in {elapsed:.1f}s"
             )
         else:

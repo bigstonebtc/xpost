@@ -436,7 +436,7 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
                   <div style={s.modal}>
                     <div style={s.modalTitle}>Error Details</div>
                     <div style={s.detailRow}><span style={s.detailLabel}>Error Code:</span>{tweet.error_code || '—'}</div>
-                    <div style={s.detailRow}><span style={s.detailLabel}>Message:</span>{tweet.error_message || '—'}</div>
+                    <div style={{ ...s.detailRow, whiteSpace: 'pre-wrap' }}><span style={s.detailLabel}>Message:</span>{tweet.error_message || '—'}</div>
                     <div style={s.detailRow}><span style={s.detailLabel}>Failed at:</span>{tweet.failed_at ? formatJst(tweet.failed_at, { withSeconds: true }) : '—'}</div>
                     <div style={s.detailRow}><span style={s.detailLabel}>Attempts:</span>{tweet.retry_attempt ?? 0}/3</div>
                     <div style={s.btnRow}>
