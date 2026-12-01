@@ -33,6 +33,12 @@ class UserConfig(BaseModel):
     tor_proxy: str = "socks5h://tor:9050"
     tor_timeout: int = 60
 
+    # Cloudflare（Tor 出口IPの評判）に弾かれたときの再試行
+    # 1巡＝最初の試行1回＋再試行 cloudflare_max_retries 回。再試行のたびに回線を切り替える
+    cloudflare_max_retries: int = 2          # 回線を切り替えてその場で再試行する最大回数
+    cloudflare_reschedule_minutes: int = 12  # 1巡すべてダメなとき、予約投稿をずらす時間
+    cloudflare_max_reschedules: int = 1      # 予約投稿をずらす最大回数（超えたら failed）
+
     # setup_user.sh が自動生成するフィールド
     admin_password_hash: str
     secret_key: str
@@ -79,6 +85,9 @@ def load_user_config(user_id: str) -> UserConfig:
         posting_mode=raw.get("POSTING_MODE") or "tor",
         tor_proxy=raw.get("TOR_PROXY") or "socks5h://tor:9050",
         tor_timeout=_to_int(raw.get("TOR_TIMEOUT", ""), 60),
+        cloudflare_max_retries=_to_int(raw.get("CLOUDFLARE_MAX_RETRIES", ""), 2),
+        cloudflare_reschedule_minutes=_to_int(raw.get("CLOUDFLARE_RESCHEDULE_MINUTES", ""), 12),
+        cloudflare_max_reschedules=_to_int(raw.get("CLOUDFLARE_MAX_RESCHEDULES", ""), 1),
         admin_password_hash=admin_password_hash,
         secret_key=secret_key,
     )

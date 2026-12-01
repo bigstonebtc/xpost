@@ -8,7 +8,7 @@ import tweepy
 
 from app.logger import get_logger
 from app.services import posting_mode
-from app.services.tor import lookup_exit_ip
+from app.services.tor import circuit_proxy_url, lookup_exit_ip, renew_circuit
 from app.user_registry import UserConfig, get_user_config
 from app.utils.rate_limit import RateLimitExceeded, check_and_record
 
@@ -48,19 +48,19 @@ def _get_clients(user_id: str, cfg: UserConfig) -> tuple[tweepy.Client, tweepy.A
     return client, api_v1
 
 
-def _apply_proxy(client: tweepy.Client, api_v1: tweepy.API, mode: str, tor_proxy: str) -> None:
-    """現在の投稿モードに応じてtweepyのHTTPプロキシ設定を切り替える。
+def _apply_proxy(client: tweepy.Client, api_v1: tweepy.API, proxy_url: Optional[str]) -> None:
+    """tweepyのHTTPプロキシ設定を切り替える。proxy_url が None なら直接接続（direct mode）。
     tor以外の経路が存在しないよう、呼び出しの直前に毎回設定し直す。"""
-    if mode == "tor":
-        proxies = {"http": tor_proxy, "https": tor_proxy}
+    if proxy_url:
+        proxies = {"http": proxy_url, "https": proxy_url}
     else:
         proxies = {}
     client.session.proxies = proxies
     api_v1.proxy = dict(proxies)
 
 
-def post_tweet(user_id: str, content: str, image_path: str = None) -> str:
-    """X APIへ1件投稿する。現在の posting_mode（tor/direct）に従ってプロキシを設定する。
+def post_tweet(user_id: str, content: str, image_path: str = None, proxy_url: Optional[str] = None) -> str:
+    """X APIへ1件投稿する。proxy_url（tor mode では回線用ユーザー名付きの Tor の URL）を経由する。
     Torが起動していない場合、tor経路の接続自体が失敗するため、tor以外の経路で
     投稿が成立することはない（direct modeを明示的に選択した場合を除く）。"""
     cfg = get_user_config(user_id)
@@ -68,8 +68,7 @@ def post_tweet(user_id: str, content: str, image_path: str = None) -> str:
         raise RuntimeError(f"user={user_id} の設定が見つかりません")
 
     client, api_v1 = _get_clients(user_id, cfg)
-    mode = posting_mode.get_mode(user_id)
-    _apply_proxy(client, api_v1, mode, cfg.tor_proxy)
+    _apply_proxy(client, api_v1, proxy_url)
 
     check_and_record(user_id, "x_api")
     media_ids = None
@@ -89,6 +88,7 @@ class PostResult:
     error_message: Optional[str] = None
     retry_attempt: int = 0
     tor_exit_ip: Optional[str] = None
+    attempts: int = 1  # X への投稿を試みた回数（Cloudflare で回線を切り替えた再試行を含む）
 
 
 # X のエラーレスポンス本文から error_message に残す最大文字数
@@ -101,19 +101,17 @@ CLOUDFLARE_BLOCK = "CLOUDFLARE_BLOCK"
 
 def is_cloudflare_challenge(resp) -> bool:
     """X の手前の Cloudflare が返したチャレンジページ（「Just a moment...」）かどうか。
-    X API のエラーは必ず JSON で返るので、403 で HTML が返ってきたら Cloudflare とみなす。
-    Tor 出口IPの評判だけで止められており、投稿内容やアカウントは関係しない。"""
+    X API のエラーは必ず JSON で返るので、403 で本文が HTML（Content-Type、または本文が
+    <!DOCTYPE html で始まる）なら Cloudflare とみなす。Tor 出口IPの評判だけで止められており、
+    投稿内容やアカウントは関係しない。"""
     if getattr(resp, "status_code", None) != 403:
         return False
     headers = getattr(resp, "headers", {}) or {}
-    if (headers.get("cf-mitigated") or "").lower() == "challenge":
-        return True
     try:
         body = resp.text or ""
     except Exception:
         body = ""
-    is_html = "text/html" in (headers.get("Content-Type") or "").lower() or body.lstrip().lower().startswith("<!doctype html")
-    return is_html and ("Just a moment" in body or "cf-chl" in body or "challenge-platform" in body)
+    return "text/html" in (headers.get("Content-Type") or "").lower() or body.lstrip().lower().startswith("<!doctype html")
 
 
 def describe_x_error(e: tweepy.errors.HTTPException) -> str:
@@ -171,36 +169,59 @@ def _one_line(text: str) -> str:
 
 
 _MAX_RETRIES = 3
+# Cloudflare に弾かれて回線を切り替えたあと、再試行するまでの短い待ち（秒）
+_CLOUDFLARE_RETRY_WAIT_SECONDS = 3
 
 
-def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tweet_id: int = None) -> PostResult:
+def post_tweet_with_retry(
+    user_id: str,
+    content: str,
+    image_path: str = None,
+    tweet_id: int = None,
+    new_circuit_first: bool = False,
+    final_attempt: bool = True,
+) -> PostResult:
     """Tor経由投稿のリトライ・エラー分類ロジック。
 
     - Tor接続エラー（プロキシに繋がらない等）: 最大3回リトライ（30秒→60秒待機）
-    - X APIエラー（4xx/5xx）: リトライせず即座に失敗として返す。X が返した本文を error_message に残す
+    - Cloudflare のチャレンジページ（403 + HTML）: tor mode なら回線（SOCKS ユーザー名）を作り直して
+      その場で再試行する（最大 CLOUDFLARE_MAX_RETRIES 回、数秒待つだけで投稿時刻はずらさない）。
+      それでもダメなら error_code=CLOUDFLARE_BLOCK で失敗として返す
+    - X APIエラー（JSON の 4xx/5xx）: リトライせず即座に失敗として返す。X が返した本文を error_message に残す
     - RateLimitExceeded（アプリ内レート制限）: リトライ・分類の対象外。呼び出し元にそのまま送出する
 
-    tor モードでは、X への接続ができた場合（成功・X APIエラー）に Tor 出口IPを調べて
-    PostResult.tor_exit_ip とログに残す。
+    tor mode では、投稿が通った回線はそのまま使い続ける（次の投稿も同じ出口）。
+    new_circuit_first: 最初の試行から新しい回線を使う（予約投稿を Cloudflare でずらした後の再試行）
+    final_attempt: False なら Cloudflare で失敗しても呼び出し側がさらに再試行する（ログを WARNING にする）
     """
     posting_logger = get_logger(user_id, "posting")
     mode = posting_mode.get_mode(user_id)
+    cfg = get_user_config(user_id)
+    max_cf_retries = cfg.cloudflare_max_retries if cfg else 2
     retry_attempt = 0
+    cf_retries = 0
+    attempts = 0
 
-    def exit_ip() -> Optional[str]:
-        if mode != "tor":
-            return None
-        cfg = get_user_config(user_id)
-        return lookup_exit_ip(cfg.tor_proxy) if cfg else None
+    if mode == "tor" and new_circuit_first:
+        renew_circuit(user_id)
+
+    def proxy_url() -> Optional[str]:
+        return circuit_proxy_url(user_id, cfg.tor_proxy) if mode == "tor" and cfg else None
+
+    def exit_ip(url: Optional[str]) -> Optional[str]:
+        # 投稿と同じ回線用ユーザー名で調べる（別のユーザー名だと別の回線・出口になる）
+        return lookup_exit_ip(url) if url else None
 
     while True:
+        url = proxy_url()
+        attempts += 1
         try:
-            x_id = post_tweet(user_id, content, image_path)
+            x_id = post_tweet(user_id, content, image_path, url)
             if retry_attempt:
                 posting_logger.info(f"tweet_id={tweet_id} retry succeeded after {retry_attempt} attempt(s)")
             return PostResult(
                 ok=True, x_tweet_id=x_id, posted_via_tor=(mode == "tor"), retry_attempt=retry_attempt,
-                tor_exit_ip=exit_ip(),
+                tor_exit_ip=exit_ip(url), attempts=attempts,
             )
 
         except RateLimitExceeded:
@@ -213,7 +234,7 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
                 return PostResult(
                     ok=False, posted_via_tor=False,
                     error_code="CONNECTION_ERROR", error_message=str(e),
-                    retry_attempt=retry_attempt,
+                    retry_attempt=retry_attempt, attempts=attempts,
                 )
 
             retry_attempt += 1
@@ -225,7 +246,7 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
                 return PostResult(
                     ok=False, posted_via_tor=False,
                     error_code="TOR_CONNECTION_TIMEOUT", error_message=str(e),
-                    retry_attempt=retry_attempt,
+                    retry_attempt=retry_attempt, attempts=attempts,
                 )
 
             wait_seconds = 30 * retry_attempt
@@ -239,23 +260,38 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
             status_code = getattr(e.response, "status_code", "UNKNOWN")
             cloudflare = is_cloudflare_challenge(e.response)
             error_code = CLOUDFLARE_BLOCK if cloudflare else f"X_API_{status_code}"
+            tor_exit_ip = exit_ip(url)
+
+            if cloudflare and mode == "tor" and cf_retries < max_cf_retries:
+                # 弾かれた出口を捨て、別の回線に切り替えてその場で再試行する
+                cf_retries += 1
+                posting_logger.warning(
+                    f"tweet_id={tweet_id} status=blocked error_code={CLOUDFLARE_BLOCK} "
+                    f"retry={cf_retries}/{max_cf_retries} tor_exit_ip={tor_exit_ip} → 回線を切り替えて再試行します"
+                )
+                renew_circuit(user_id)
+                time.sleep(_CLOUDFLARE_RETRY_WAIT_SECONDS)
+                continue
+
             message = describe_x_error(e)
             if cloudflare:
                 message = "Cloudflare のチャレンジページ（Just a moment...）で止められました（Tor 出口IPの評判による。投稿内容・アカウントとは無関係）\n" + message
-            tor_exit_ip = exit_ip()
             if mode == "tor":
                 # IPで弾かれたかどうかを後から判断できるよう、詳細にも出口IPを残す
                 message += f"\ntor_exit_ip: {tor_exit_ip or '取得できませんでした'}"
-            # Cloudflare の場合は呼び出し側（予約投稿）が時刻をずらして再試行するため WARNING にとどめる
-            log = posting_logger.warning if cloudflare else posting_logger.error
+                if cloudflare:
+                    message += f"\n回線を切り替えての再試行: {cf_retries}/{max_cf_retries} 回"
+            # Cloudflare で、呼び出し側（予約投稿）がさらに時刻をずらして再試行する場合は WARNING にとどめる
+            log = posting_logger.warning if (cloudflare and not final_attempt) else posting_logger.error
             log(
-                f"tweet_id={tweet_id} status={'blocked' if cloudflare else 'failed'} error_code={error_code} "
-                f"error_message=\"{_one_line(message)}\" posted_via_tor={mode == 'tor'} tor_exit_ip={tor_exit_ip}"
+                f"tweet_id={tweet_id} status={'blocked' if (cloudflare and not final_attempt) else 'failed'} "
+                f"error_code={error_code} error_message=\"{_one_line(message)}\" posted_via_tor={mode == 'tor'} "
+                f"tor_exit_ip={tor_exit_ip} attempts={attempts}"
             )
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),
                 error_code=error_code, error_message=message,
-                retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip,
+                retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip, attempts=attempts,
             )
 
         except Exception as e:
@@ -263,5 +299,5 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),
                 error_code="UNKNOWN_ERROR", error_message=str(e),
-                retry_attempt=retry_attempt,
+                retry_attempt=retry_attempt, attempts=attempts,
             )

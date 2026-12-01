@@ -18,17 +18,11 @@ def _news_fetch_job_id(user_id: str, slot_number: int) -> str:
     return f"news_fetch:{user_id}:{slot_number}"
 
 
-# 予約投稿が Cloudflare に止められたときの再試行。Tor は回線を使い始めてから約10分で
-# 切り替えるので、余裕をみて12分後にずらす。この回数を超えたら failed にする（最大約36分遅れ）。
-# ずらした結果 19:59 を過ぎたり、日ごとの上限を超えたりしても、そのまま投稿する（再試行なので）
-CLOUDFLARE_RETRY_DELAY = timedelta(minutes=12)
-CLOUDFLARE_MAX_RETRIES = 3
-
-
 def _execute_post(user_id: str, tweet_id: int):
     from app.database import session_for
     from app.models.tweet import Tweet, TweetStatus
     from app.services.poster import CLOUDFLARE_BLOCK, post_tweet_with_retry
+    from app.user_registry import get_user_config
     from pathlib import Path
 
     posting_logger = get_logger(user_id, "posting")
@@ -42,9 +36,20 @@ def _execute_post(user_id: str, tweet_id: int):
             posting_logger.warning(f"tweet_id={tweet_id} のステータスが scheduled ではありません: {tweet.status}")
             return
         posting_logger.info(f"schedule executed: tweet_id={tweet_id}")
+        # Cloudflare に1巡すべて弾かれたら、予約のまま時刻をずらしてもう1巡試す（予約投稿のみ）。
+        # ずらした結果 19:59 を過ぎたり、日ごとの上限を超えたりしても、そのまま投稿する
+        cfg = get_user_config(user_id)
+        max_reschedules = cfg.cloudflare_max_reschedules if cfg else 1
+        reschedule_minutes = cfg.cloudflare_reschedule_minutes if cfg else 12
+        rescheduled = tweet.cloudflare_retry_count  # これまでにずらした回数
         image_path = tweet.image_path
         started_at = time.monotonic()
-        result = post_tweet_with_retry(user_id, tweet.content, image_path, tweet_id=tweet_id)
+        result = post_tweet_with_retry(
+            user_id, tweet.content, image_path, tweet_id=tweet_id,
+            # ずらした後の最初の試行は、必ず新しい回線（SOCKS ユーザー名）で行う
+            new_circuit_first=rescheduled > 0,
+            final_attempt=rescheduled >= max_reschedules,
+        )
         elapsed = time.monotonic() - started_at
 
         if result.ok:
@@ -62,13 +67,16 @@ def _execute_post(user_id: str, tweet_id: int):
                 Path(image_path).unlink(missing_ok=True)
             posting_logger.info(
                 f"posted tweet_id={tweet_id} x_id={result.x_tweet_id} posted_via_tor={result.posted_via_tor} "
-                f"tor_exit_ip={result.tor_exit_ip} "
+                f"tor_exit_ip={result.tor_exit_ip} attempts={result.attempts} "
                 f"in {elapsed:.1f}s"
             )
-        elif result.error_code == CLOUDFLARE_BLOCK and tweet.cloudflare_retry_count < CLOUDFLARE_MAX_RETRIES:
-            # 予約のまま時刻だけ後ろにずらす。次のジョブのころには Tor の出口が変わっている
-            tweet.cloudflare_retry_count += 1
-            next_run = datetime.now(timezone.utc) + CLOUDFLARE_RETRY_DELAY
+        elif (
+            result.error_code == CLOUDFLARE_BLOCK and result.posted_via_tor
+            and rescheduled < max_reschedules
+        ):
+            # 予約のまま時刻だけ後ろにずらす。次のジョブは新しい回線で試す
+            tweet.cloudflare_retry_count = rescheduled + 1
+            next_run = datetime.now(timezone.utc) + timedelta(minutes=reschedule_minutes)
             tweet.scheduled_at = next_run
             tweet.error_code = result.error_code
             tweet.error_message = result.error_message
@@ -77,16 +85,10 @@ def _execute_post(user_id: str, tweet_id: int):
             schedule_tweet(user_id, tweet_id, next_run)
             posting_logger.warning(
                 f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
-                f"retry={tweet.cloudflare_retry_count}/{CLOUDFLARE_MAX_RETRIES} tor_exit_ip={result.tor_exit_ip} "
+                f"reschedule={tweet.cloudflare_retry_count}/{max_reschedules} tor_exit_ip={result.tor_exit_ip} "
                 f"next_run_at={next_run.isoformat()}"
             )
         else:
-            if result.error_code == CLOUDFLARE_BLOCK:
-                posting_logger.error(
-                    f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
-                    f"retry={tweet.cloudflare_retry_count}/{CLOUDFLARE_MAX_RETRIES} の再試行でも投稿できなかったため failed にします "
-                    f"tor_exit_ip={result.tor_exit_ip}"
-                )
             tweet.status = TweetStatus.failed
             tweet.error_code = result.error_code
             tweet.error_message = result.error_message

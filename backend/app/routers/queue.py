@@ -169,7 +169,7 @@ def post_tweet_now(tweet_id: int, db: Session = Depends(get_db), user: str = Dep
                 Path(image_path).unlink(missing_ok=True)
             posting_logger.info(
                 f"posted tweet_id={tweet_id} x_id={result.x_tweet_id} posted_via_tor={result.posted_via_tor} "
-                f"tor_exit_ip={result.tor_exit_ip} "
+                f"tor_exit_ip={result.tor_exit_ip} attempts={result.attempts} "
                 f"in {elapsed:.1f}s"
             )
             return {"ok": True, "x_tweet_id": result.x_tweet_id}
