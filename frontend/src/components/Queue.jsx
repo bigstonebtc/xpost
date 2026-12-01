@@ -176,6 +176,7 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
   const [editText, setEditText] = useState(tweet.content)
   const [loading, setLoading] = useState(false)
   const [scheduling, setScheduling] = useState(false)
+  const [posting, setPosting] = useState(false)
   const [imagePreviewUrl, setImagePreviewUrl] = useState(() => {
     if (!tweet.image_path) return null
     const filename = tweet.image_path.split('/').pop()
@@ -221,6 +222,7 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
 
   const handlePost = async () => {
     setLoading(true)
+    setPosting(true)
     try {
       await api.post(tweet.id)
     } catch (e) {
@@ -228,6 +230,7 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
     } finally {
       onRefresh()
       setLoading(false)
+      setPosting(false)
     }
   }
 
@@ -468,7 +471,14 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
                 >
                   <StableLabel label="Schedule" busyLabel={reviewActive ? 'Reviewing' : '予約中…'} busy={scheduling} />
                 </button>
-                <button style={s.btn('#2b6cb0')} onClick={handlePost} disabled={loading}>Post now</button>
+                <button
+                  style={{ ...s.btn('#2b6cb0'), cursor: posting ? 'progress' : 'pointer' }}
+                  onClick={handlePost}
+                  disabled={loading}
+                >
+                  {/* レビュー・出口IPの切り替えを含めて数十秒かかることがあるため処理中は Posting と表示する */}
+                  <StableLabel label="Post now" busyLabel="Posting" busy={posting} />
+                </button>
                 {imagePreviewUrl ? (
                   <>
                     <button style={s.btn('#805ad5')} onClick={handlePicClick} disabled={loading}>pic差替</button>
