@@ -3,6 +3,7 @@ from sqlalchemy.sql import func
 from app.database import Base
 from app.db_types import TZDateTime
 import enum
+from datetime import datetime, timezone
 
 
 class TweetStatus(str, enum.Enum):
@@ -36,3 +37,11 @@ class Tweet(Base):
     # --- 生成時に使用したtopic/type（プロンプトに{topic}/{type}が含まれる場合のみ記録） ---
     used_topic = Column(Text, nullable=True)
     used_type = Column(Text, nullable=True)
+    # --- 予約時レビューで書き換える前の本文。レビュー付きで予約されたときだけ値を持つ ---
+    original_content = Column(String(1024), nullable=True)
+    # --- 未予約の一覧に入った日時（作成時、投稿失敗→Reschedule、予約済み→unschedule）。キュー一覧の並び順に使う。
+    # 作成時はアプリ側で入れる（DB 任せの created_at は環境によって入らないことがあり、並び順が崩れたため）。
+    # この列ができる前の投稿は NULL なので、並べるときは created_at で補う ---
+    queued_at = Column(TZDateTime(), nullable=True, default=lambda: datetime.now(timezone.utc))
+    # --- 予約投稿が Cloudflare に1巡すべて止められ、時刻をずらした回数（予約し直すと0に戻す） ---
+    cloudflare_retry_count = Column(Integer, default=0, nullable=False)

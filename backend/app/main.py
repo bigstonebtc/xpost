@@ -1,10 +1,11 @@
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, get_engine, session_for
-from app.logger import system_logger
+from app.logger import get_logger, system_logger
 from app.services.image_cleanup import cleanup_orphaned_images
 from app.routers import auth, tweets, queue, history
 from app.routers import news as news_router
@@ -19,6 +20,8 @@ from app.routers import tor as tor_router
 from app.routers import revision as revision_router
 from app.routers import claude_usage as claude_usage_router
 from app.routers import fixed_tweets as fixed_tweets_router
+from app.routers import version as version_router
+from app.services.version import version_label
 from app.user_registry import load_all_users, users_config
 
 # モデルを全てインポートしてcreate_allに認識させる
@@ -49,6 +52,53 @@ def _ensure_posting_settings_schedule_days_column(user_id: str) -> None:
         cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(posting_settings)").fetchall()}
         if "schedule_days" not in cols:
             conn.exec_driver_sql("ALTER TABLE posting_settings ADD COLUMN schedule_days INTEGER NOT NULL DEFAULT 10")
+        conn.commit()
+
+
+def _ensure_posting_settings_schedule_days_ahead_column(user_id: str) -> None:
+    """予約範囲の表し方を「今日を含めてN日」(schedule_days)から「明日からN日間」
+    (schedule_days_ahead)に移行する（冪等）。列が無い場合のみ追加し、既存行は
+    schedule_days - 1 で初期化する（実際に予約される範囲は変わらない）。"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(posting_settings)").fetchall()}
+        if "schedule_days_ahead" not in cols:
+            conn.exec_driver_sql("ALTER TABLE posting_settings ADD COLUMN schedule_days_ahead INTEGER NOT NULL DEFAULT 9")
+            conn.exec_driver_sql("UPDATE posting_settings SET schedule_days_ahead = schedule_days - 1")
+        conn.commit()
+
+
+def _ensure_review_columns(user_id: str) -> None:
+    """予約時レビュー用のカラムを追加する（冪等）。
+    tweets.original_content: レビュー前の本文 / posting_settings.review_prompt_file: 有効なレビュー用プロンプト"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tweets)").fetchall()}
+        if "original_content" not in cols:
+            conn.exec_driver_sql("ALTER TABLE tweets ADD COLUMN original_content VARCHAR(1024)")
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(posting_settings)").fetchall()}
+        if "review_prompt_file" not in cols:
+            conn.exec_driver_sql("ALTER TABLE posting_settings ADD COLUMN review_prompt_file VARCHAR(255)")
+        conn.commit()
+
+
+def _ensure_tweet_queued_at_column(user_id: str) -> None:
+    """未予約に戻した日時（tweets.queued_at）のカラムを追加する（冪等）。"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tweets)").fetchall()}
+        if "queued_at" not in cols:
+            conn.exec_driver_sql("ALTER TABLE tweets ADD COLUMN queued_at DATETIME")
+        conn.commit()
+
+
+def _ensure_tweet_cloudflare_retry_count_column(user_id: str) -> None:
+    """Cloudflare に止められた予約投稿の再試行回数（tweets.cloudflare_retry_count）のカラムを追加する（冪等）。"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tweets)").fetchall()}
+        if "cloudflare_retry_count" not in cols:
+            conn.exec_driver_sql("ALTER TABLE tweets ADD COLUMN cloudflare_retry_count INTEGER NOT NULL DEFAULT 0")
         conn.commit()
 
 
@@ -165,6 +215,10 @@ def _init_user(user_id: str) -> None:
     Base.metadata.create_all(bind=engine)
     _ensure_tweet_topic_type_columns(user_id)
     _ensure_posting_settings_schedule_days_column(user_id)
+    _ensure_posting_settings_schedule_days_ahead_column(user_id)
+    _ensure_review_columns(user_id)
+    _ensure_tweet_queued_at_column(user_id)
+    _ensure_tweet_cloudflare_retry_count_column(user_id)
 
     _seed_news_data(user_id)
     _ensure_news_sources_v2(user_id)
@@ -181,11 +235,15 @@ def _init_user(user_id: str) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    version = version_label()
+    system_logger.info(f"xpost v{version} 起動")
     loaded = load_all_users()
     system_logger.info(f"読み込んだユーザー: {loaded or '(なし)'}")
 
     for user_id in loaded:
         try:
+            # 各ユーザーの app.log にも起動時のバージョンを残す
+            get_logger(user_id).info(f"xpost v{version} 起動")
             _init_user(user_id)
         except Exception as e:
             system_logger.error(f"user={user_id} の初期化に失敗しました（このユーザーは利用不可）: {e}")
@@ -195,6 +253,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="xpost API", lifespan=lifespan)
+
+# この時間以上かかったAPIリクエストをシステムログ（docker compose logs backend）に記録する。
+# 動作が遅いときに、どのAPIが遅いのか（サーバー側か画面側か）を切り分けるため。
+_SLOW_REQUEST_SECONDS = 1.0
+
+
+@app.middleware("http")
+async def log_slow_requests(request: Request, call_next):
+    started_at = time.monotonic()
+    response = await call_next(request)
+    elapsed = time.monotonic() - started_at
+    if elapsed >= _SLOW_REQUEST_SECONDS:
+        system_logger.warning(f"slow request: {request.method} {request.url.path} {response.status_code} {elapsed:.1f}s")
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -223,6 +295,7 @@ app.include_router(tor_router.router)
 app.include_router(revision_router.router)
 app.include_router(claude_usage_router.router)
 app.include_router(fixed_tweets_router.router)
+app.include_router(version_router.router)
 
 
 @app.get("/health")

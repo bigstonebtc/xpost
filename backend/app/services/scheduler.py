@@ -1,7 +1,7 @@
 import time
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.logger import get_logger
 from app.utils.rate_limit import RateLimitExceeded
@@ -21,7 +21,8 @@ def _news_fetch_job_id(user_id: str, slot_number: int) -> str:
 def _execute_post(user_id: str, tweet_id: int):
     from app.database import session_for
     from app.models.tweet import Tweet, TweetStatus
-    from app.services.poster import post_tweet_with_retry
+    from app.services.poster import CLOUDFLARE_BLOCK, post_tweet_with_retry
+    from app.user_registry import get_user_config
     from pathlib import Path
 
     posting_logger = get_logger(user_id, "posting")
@@ -35,9 +36,20 @@ def _execute_post(user_id: str, tweet_id: int):
             posting_logger.warning(f"tweet_id={tweet_id} のステータスが scheduled ではありません: {tweet.status}")
             return
         posting_logger.info(f"schedule executed: tweet_id={tweet_id}")
+        # Cloudflare に1巡すべて弾かれたら、予約のまま時刻をずらしてもう1巡試す（予約投稿のみ）。
+        # ずらした結果 19:59 を過ぎたり、日ごとの上限を超えたりしても、そのまま投稿する
+        cfg = get_user_config(user_id)
+        max_reschedules = cfg.cloudflare_max_reschedules if cfg else 1
+        reschedule_minutes = cfg.cloudflare_reschedule_minutes if cfg else 12
+        rescheduled = tweet.cloudflare_retry_count  # これまでにずらした回数
         image_path = tweet.image_path
         started_at = time.monotonic()
-        result = post_tweet_with_retry(user_id, tweet.content, image_path, tweet_id=tweet_id)
+        result = post_tweet_with_retry(
+            user_id, tweet.content, image_path, tweet_id=tweet_id,
+            # ずらした後の最初の試行は、必ず新しい回線（SOCKS ユーザー名）で行う
+            new_circuit_first=rescheduled > 0,
+            final_attempt=rescheduled >= max_reschedules,
+        )
         elapsed = time.monotonic() - started_at
 
         if result.ok:
@@ -49,12 +61,32 @@ def _execute_post(user_id: str, tweet_id: int):
             tweet.error_code = None
             tweet.error_message = None
             tweet.retry_attempt = result.retry_attempt
+            tweet.cloudflare_retry_count = 0
             db.commit()
             if image_path:
                 Path(image_path).unlink(missing_ok=True)
             posting_logger.info(
                 f"posted tweet_id={tweet_id} x_id={result.x_tweet_id} posted_via_tor={result.posted_via_tor} "
+                f"tor_exit_ip={result.tor_exit_ip} attempts={result.attempts} "
                 f"in {elapsed:.1f}s"
+            )
+        elif (
+            result.error_code == CLOUDFLARE_BLOCK and result.posted_via_tor
+            and rescheduled < max_reschedules
+        ):
+            # 予約のまま時刻だけ後ろにずらす。次のジョブは新しい回線で試す
+            tweet.cloudflare_retry_count = rescheduled + 1
+            next_run = datetime.now(timezone.utc) + timedelta(minutes=reschedule_minutes)
+            tweet.scheduled_at = next_run
+            tweet.error_code = result.error_code
+            tweet.error_message = result.error_message
+            tweet.posted_via_tor = result.posted_via_tor
+            db.commit()
+            schedule_tweet(user_id, tweet_id, next_run)
+            posting_logger.warning(
+                f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
+                f"reschedule={tweet.cloudflare_retry_count}/{max_reschedules} tor_exit_ip={result.tor_exit_ip} "
+                f"next_run_at={next_run.isoformat()}"
             )
         else:
             tweet.status = TweetStatus.failed

@@ -7,7 +7,8 @@ from app.dependencies import get_current_user
 from app.logger import get_logger
 from app.models.posting import PostingSettings
 from app.services import posting_mode
-from app.services.scheduling import SCHEDULE_DAYS_MAX, SCHEDULE_DAYS_MIN
+from app.services.review import get_review_prompt
+from app.services.scheduling import DEFAULT_SCHEDULE_DAYS_AHEAD, SCHEDULE_DAYS_AHEAD_MAX, SCHEDULE_DAYS_AHEAD_MIN
 
 router = APIRouter(prefix="/settings/posting", tags=["posting"])
 
@@ -16,8 +17,9 @@ class PostingSettingsUpdate(BaseModel):
     daily_schedule_limit: int
 
 
-class ScheduleDaysUpdate(BaseModel):
-    schedule_days: int
+class ScheduleDaysAheadUpdate(BaseModel):
+    # 明日から何日間か（今日は含まない）
+    schedule_days_ahead: int
 
 
 class AllowOver140Update(BaseModel):
@@ -33,8 +35,10 @@ def get_posting_settings(db: Session = Depends(get_db), user: str = Depends(get_
     ps = db.query(PostingSettings).first()
     return {
         "daily_schedule_limit": ps.daily_schedule_limit if ps else 10,
-        "schedule_days": ps.schedule_days if ps else 10,
+        "schedule_days_ahead": ps.schedule_days_ahead if ps else DEFAULT_SCHEDULE_DAYS_AHEAD,
         "allow_over_140": ps.allow_over_140 if ps else True,
+        # 有効なレビュー用プロンプト（Schedule 時のレビュー用）。未設定・ファイル削除済みなら None（=「なし」）
+        "review_prompt": get_review_prompt(user, ps.review_prompt_file if ps else None),
         "posting_mode": posting_mode.get_mode(user),
         "default_mode": posting_mode.get_default_mode(user),
         "note": _mode_note(user),
@@ -53,14 +57,17 @@ def update_posting_settings(body: PostingSettingsUpdate, db: Session = Depends(g
     return {"ok": True}
 
 
-@router.put("/schedule-days")
-def update_schedule_days(body: ScheduleDaysUpdate, db: Session = Depends(get_db), _=Depends(get_current_user)):
-    if not (SCHEDULE_DAYS_MIN <= body.schedule_days <= SCHEDULE_DAYS_MAX):
-        raise HTTPException(status_code=400, detail=f"schedule_days は{SCHEDULE_DAYS_MIN}〜{SCHEDULE_DAYS_MAX}の整数で指定してください")
+@router.put("/schedule-days-ahead")
+def update_schedule_days_ahead(body: ScheduleDaysAheadUpdate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    if not (SCHEDULE_DAYS_AHEAD_MIN <= body.schedule_days_ahead <= SCHEDULE_DAYS_AHEAD_MAX):
+        raise HTTPException(
+            status_code=400,
+            detail=f"予約範囲は明日から{SCHEDULE_DAYS_AHEAD_MIN}〜{SCHEDULE_DAYS_AHEAD_MAX}日間で指定してください",
+        )
     ps = db.query(PostingSettings).first()
     if not ps:
         raise HTTPException(status_code=404, detail="設定が見つかりません")
-    ps.schedule_days = body.schedule_days
+    ps.schedule_days_ahead = body.schedule_days_ahead
     db.commit()
     return {"ok": True}
 
@@ -73,6 +80,27 @@ def update_allow_over_140(body: AllowOver140Update, db: Session = Depends(get_db
     ps.allow_over_140 = body.allow_over_140
     db.commit()
     return {"ok": True}
+
+
+class ReviewPromptUpdate(BaseModel):
+    # None で「なし」
+    review_prompt_file: str | None = None
+
+
+@router.put("/review-prompt")
+def update_review_prompt(body: ReviewPromptUpdate, db: Session = Depends(get_db), user: str = Depends(get_current_user)):
+    ps = db.query(PostingSettings).first()
+    if not ps:
+        raise HTTPException(status_code=404, detail="設定が見つかりません")
+    review_prompt = None
+    if body.review_prompt_file:
+        review_prompt = get_review_prompt(user, body.review_prompt_file)
+        if not review_prompt:
+            raise HTTPException(status_code=404, detail="プロンプトが見つかりません")
+    ps.review_prompt_file = review_prompt["filename"] if review_prompt else None
+    db.commit()
+    get_logger(user, "app").info(f"review_prompt changed via UI: {ps.review_prompt_file}")
+    return {"review_prompt": review_prompt}
 
 
 class PostingModeUpdate(BaseModel):

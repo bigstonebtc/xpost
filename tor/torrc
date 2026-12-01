@@ -1,0 +1,11 @@
+# xpost の Tor 設定（イメージのビルド時に /etc/tor/torrc へコピーされる）
+
+SocksPort 0.0.0.0:9050 IsolateSOCKSAuth
+Log notice stdout
+
+# 同じ回線（出口IP）をできるだけ長く使い回す（標準は600秒＝10分）。
+# backend は xpost のユーザーごとに SOCKS のユーザー名を付けて接続し、ユーザー名ごとに
+# 回線が分かれる（IsolateSOCKSAuth）。Cloudflare に弾かれたときはユーザー名を
+# 作り直して別の回線に切り替える。中継が止まった・Tor を再起動した等のときは、
+# この設定にかかわらず回線は作り直される。
+MaxCircuitDirtiness 86400

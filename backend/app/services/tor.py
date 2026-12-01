@@ -1,5 +1,8 @@
+import secrets
+import threading
 import time
 from datetime import datetime, timezone
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import requests
 
@@ -63,6 +66,49 @@ def check_status(tor_proxy: str, tor_timeout: int) -> dict:
     global _last_status
     _last_status = result
     return result
+
+
+# ── 投稿用の回線（出口IP）の固定と切り替え ──
+# Tor は SOCKS のユーザー名ごとに回線を分ける（torrc の IsolateSOCKSAuth）。xpost のユーザーごとに
+# 「いま使っている回線用のユーザー名」をメモリ上に1つ持ち、投稿が通る限り同じ回線（出口）を使い続ける。
+# Cloudflare に弾かれたら作り直して別の回線にする。ユーザー名には必ず xpost のユーザー名を含め、
+# ユーザー間で回線（出口IP）を共有しない（同じ出口から複数アカウントが投稿すると X に結びつけられるため）。
+# backend を再起動すると作り直される（保存はしない）。
+_circuit_names: dict[str, str] = {}
+_circuit_lock = threading.Lock()
+
+
+def _new_circuit_name(user_id: str) -> str:
+    return f"{user_id}-{secrets.token_hex(6)}"
+
+
+def renew_circuit(user_id: str) -> str:
+    """回線用のユーザー名を作り直す（次の接続から別の回線・出口になる）。"""
+    with _circuit_lock:
+        name = _circuit_names[user_id] = _new_circuit_name(user_id)
+    return name
+
+
+def circuit_proxy_url(user_id: str, tor_proxy: str) -> str:
+    """tor_proxy（例: socks5h://tor:9050）に、そのユーザーの回線用ユーザー名を付けた URL を返す。
+    パスワードは回線を分けるための目印にすぎないので固定値。"""
+    with _circuit_lock:
+        name = _circuit_names.get(user_id) or _circuit_names.setdefault(user_id, _new_circuit_name(user_id))
+    parts = urlsplit(tor_proxy)
+    host = parts.hostname or ""
+    netloc = f"{quote(name, safe='')}:x@{host}" + (f":{parts.port}" if parts.port else "")
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+
+
+def lookup_exit_ip(tor_proxy: str, timeout: int = 10) -> str | None:
+    """投稿ログ用に、いまの Tor 出口IPを調べる。取れなければ None（投稿処理は止めない）。
+    投稿と同じ回線用ユーザー名付きの URL（circuit_proxy_url）を渡すこと。Tor は宛先ではなく
+    ユーザー名で回線を分けるので、X への投稿と同じ回線（出口）の IP が分かる。"""
+    try:
+        resp = requests.get(_CHECK_URL, proxies={"http": tor_proxy, "https": tor_proxy}, timeout=timeout)
+        return resp.json().get("IP")
+    except Exception:
+        return None
 
 
 def get_cached_status() -> dict:

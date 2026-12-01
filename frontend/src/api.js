@@ -99,8 +99,9 @@ export const api = {
   updatePostingSettings: (daily_schedule_limit) => request('PUT', '/settings/posting/', { daily_schedule_limit }),
   getPostingMode: () => request('GET', '/settings/posting/mode'),
   updatePostingMode: (posting_mode) => request('PUT', '/settings/posting/mode', { posting_mode }),
-  updateScheduleDays: (schedule_days) => request('PUT', '/settings/posting/schedule-days', { schedule_days }),
+  updateScheduleDaysAhead: (schedule_days_ahead) => request('PUT', '/settings/posting/schedule-days-ahead', { schedule_days_ahead }),
   updateAllowOver140: (allow_over_140) => request('PUT', '/settings/posting/allow-over-140', { allow_over_140 }),
+  updateReviewPrompt: (review_prompt_file) => request('PUT', '/settings/posting/review-prompt', { review_prompt_file }),
   // Tor
   torStatus: () => request('GET', '/tor/status'),
   torRestart: () => request('POST', '/tor/restart'),
@@ -140,6 +141,9 @@ export const api = {
   generateWithPrompt: (prompt_file) => request('POST', '/tweets/generate', { prompt_file }),
   // リライト
   rewrite: (text, prompt_id) => request('POST', '/revision/rewrite', { text, prompt_id }),
+  // バージョン・更新履歴
+  version: () => request('GET', '/version/'),
+  versionHistory: () => request('GET', '/version/history'),
   // Claude API 利用統計・料金設定
   claudeStats: () => request('GET', '/claude/stats'),
   getClaudePricing: () => request('GET', '/claude/pricing'),
