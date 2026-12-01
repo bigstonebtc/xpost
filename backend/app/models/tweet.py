@@ -43,3 +43,5 @@ class Tweet(Base):
     # 作成時はアプリ側で入れる（DB 任せの created_at は環境によって入らないことがあり、並び順が崩れたため）。
     # この列ができる前の投稿は NULL なので、並べるときは created_at で補う ---
     queued_at = Column(TZDateTime(), nullable=True, default=lambda: datetime.now(timezone.utc))
+    # --- 予約投稿が Cloudflare に止められ、時刻をずらして再試行した回数（予約し直すと0に戻す） ---
+    cloudflare_retry_count = Column(Integer, default=0, nullable=False)

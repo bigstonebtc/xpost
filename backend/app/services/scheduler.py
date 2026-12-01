@@ -1,7 +1,7 @@
 import time
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.logger import get_logger
 from app.utils.rate_limit import RateLimitExceeded
@@ -18,10 +18,17 @@ def _news_fetch_job_id(user_id: str, slot_number: int) -> str:
     return f"news_fetch:{user_id}:{slot_number}"
 
 
+# 予約投稿が Cloudflare に止められたときの再試行。Tor は回線を使い始めてから約10分で
+# 切り替えるので、余裕をみて12分後にずらす。この回数を超えたら failed にする（最大約36分遅れ）。
+# ずらした結果 19:59 を過ぎたり、日ごとの上限を超えたりしても、そのまま投稿する（再試行なので）
+CLOUDFLARE_RETRY_DELAY = timedelta(minutes=12)
+CLOUDFLARE_MAX_RETRIES = 3
+
+
 def _execute_post(user_id: str, tweet_id: int):
     from app.database import session_for
     from app.models.tweet import Tweet, TweetStatus
-    from app.services.poster import post_tweet_with_retry
+    from app.services.poster import CLOUDFLARE_BLOCK, post_tweet_with_retry
     from pathlib import Path
 
     posting_logger = get_logger(user_id, "posting")
@@ -49,6 +56,7 @@ def _execute_post(user_id: str, tweet_id: int):
             tweet.error_code = None
             tweet.error_message = None
             tweet.retry_attempt = result.retry_attempt
+            tweet.cloudflare_retry_count = 0
             db.commit()
             if image_path:
                 Path(image_path).unlink(missing_ok=True)
@@ -57,7 +65,28 @@ def _execute_post(user_id: str, tweet_id: int):
                 f"tor_exit_ip={result.tor_exit_ip} "
                 f"in {elapsed:.1f}s"
             )
+        elif result.error_code == CLOUDFLARE_BLOCK and tweet.cloudflare_retry_count < CLOUDFLARE_MAX_RETRIES:
+            # 予約のまま時刻だけ後ろにずらす。次のジョブのころには Tor の出口が変わっている
+            tweet.cloudflare_retry_count += 1
+            next_run = datetime.now(timezone.utc) + CLOUDFLARE_RETRY_DELAY
+            tweet.scheduled_at = next_run
+            tweet.error_code = result.error_code
+            tweet.error_message = result.error_message
+            tweet.posted_via_tor = result.posted_via_tor
+            db.commit()
+            schedule_tweet(user_id, tweet_id, next_run)
+            posting_logger.warning(
+                f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
+                f"retry={tweet.cloudflare_retry_count}/{CLOUDFLARE_MAX_RETRIES} tor_exit_ip={result.tor_exit_ip} "
+                f"next_run_at={next_run.isoformat()}"
+            )
         else:
+            if result.error_code == CLOUDFLARE_BLOCK:
+                posting_logger.error(
+                    f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
+                    f"retry={tweet.cloudflare_retry_count}/{CLOUDFLARE_MAX_RETRIES} の再試行でも投稿できなかったため failed にします "
+                    f"tor_exit_ip={result.tor_exit_ip}"
+                )
             tweet.status = TweetStatus.failed
             tweet.error_code = result.error_code
             tweet.error_message = result.error_message

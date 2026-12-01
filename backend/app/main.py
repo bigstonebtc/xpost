@@ -92,6 +92,16 @@ def _ensure_tweet_queued_at_column(user_id: str) -> None:
         conn.commit()
 
 
+def _ensure_tweet_cloudflare_retry_count_column(user_id: str) -> None:
+    """Cloudflare に止められた予約投稿の再試行回数（tweets.cloudflare_retry_count）のカラムを追加する（冪等）。"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tweets)").fetchall()}
+        if "cloudflare_retry_count" not in cols:
+            conn.exec_driver_sql("ALTER TABLE tweets ADD COLUMN cloudflare_retry_count INTEGER NOT NULL DEFAULT 0")
+        conn.commit()
+
+
 def _recover_scheduled_tweets(user_id: str) -> None:
     from app.models.tweet import Tweet, TweetStatus
     from app.services.scheduler import schedule_tweet
@@ -208,6 +218,7 @@ def _init_user(user_id: str) -> None:
     _ensure_posting_settings_schedule_days_ahead_column(user_id)
     _ensure_review_columns(user_id)
     _ensure_tweet_queued_at_column(user_id)
+    _ensure_tweet_cloudflare_retry_count_column(user_id)
 
     _seed_news_data(user_id)
     _ensure_news_sources_v2(user_id)

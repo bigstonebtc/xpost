@@ -212,6 +212,7 @@ def reschedule_tweet(tweet_id: int, db: Session = Depends(get_db), user: str = D
     tweet.error_code = None
     tweet.error_message = None
     tweet.retry_attempt = 0
+    tweet.cloudflare_retry_count = 0
     tweet.failed_at = None
     # 押した日時で未予約に戻す（一覧では新しく作った投稿と同じく上の方に並ぶ）
     tweet.queued_at = datetime.now(timezone.utc)
@@ -245,6 +246,7 @@ def schedule_tweet_post(tweet_id: int, db: Session = Depends(get_db), user: str 
     tweet.scheduled_at = scheduled_at
     # 以前レビュー付きで予約→unschedule された投稿の場合に、元のツイート欄・青字表示が残らないようにする
     tweet.original_content = None
+    tweet.cloudflare_retry_count = 0
     db.commit()
     schedule_tweet(user, tweet_id, scheduled_at)
 
@@ -313,6 +315,7 @@ def _review_and_schedule(tweet_id: int, db: Session, user: str):
         fail(400, "予約範囲内に空き枠がありません")
 
     tweet.original_content = original
+    tweet.cloudflare_retry_count = 0
     tweet.content = new_content
     tweet.status = TweetStatus.scheduled
     tweet.scheduled_at = scheduled_at
@@ -337,6 +340,7 @@ def unschedule_tweet_post(tweet_id: int, db: Session = Depends(get_db), user: st
     unschedule_tweet(user, tweet_id)
     tweet.status = TweetStatus.queued
     tweet.scheduled_at = None
+    tweet.cloudflare_retry_count = 0
     # 押した日時で未予約に戻す（一覧では新しく作った投稿と同じく上の方に並ぶ）
     tweet.queued_at = datetime.now(timezone.utc)
     db.commit()

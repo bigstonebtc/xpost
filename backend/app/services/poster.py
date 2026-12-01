@@ -95,6 +95,27 @@ class PostResult:
 _ERROR_BODY_MAX = 1000
 
 
+# Cloudflare に止められた（X 本体に届く前に弾かれた）ことを表すエラーコード
+CLOUDFLARE_BLOCK = "CLOUDFLARE_BLOCK"
+
+
+def is_cloudflare_challenge(resp) -> bool:
+    """X の手前の Cloudflare が返したチャレンジページ（「Just a moment...」）かどうか。
+    X API のエラーは必ず JSON で返るので、403 で HTML が返ってきたら Cloudflare とみなす。
+    Tor 出口IPの評判だけで止められており、投稿内容やアカウントは関係しない。"""
+    if getattr(resp, "status_code", None) != 403:
+        return False
+    headers = getattr(resp, "headers", {}) or {}
+    if (headers.get("cf-mitigated") or "").lower() == "challenge":
+        return True
+    try:
+        body = resp.text or ""
+    except Exception:
+        body = ""
+    is_html = "text/html" in (headers.get("Content-Type") or "").lower() or body.lstrip().lower().startswith("<!doctype html")
+    return is_html and ("Just a moment" in body or "cf-chl" in body or "challenge-platform" in body)
+
+
 def describe_x_error(e: tweepy.errors.HTTPException) -> str:
     """X API のエラーを、原因が分かる文章にする。
 
@@ -216,18 +237,24 @@ def post_tweet_with_retry(user_id: str, content: str, image_path: str = None, tw
 
         except tweepy.errors.HTTPException as e:
             status_code = getattr(e.response, "status_code", "UNKNOWN")
+            cloudflare = is_cloudflare_challenge(e.response)
+            error_code = CLOUDFLARE_BLOCK if cloudflare else f"X_API_{status_code}"
             message = describe_x_error(e)
+            if cloudflare:
+                message = "Cloudflare のチャレンジページ（Just a moment...）で止められました（Tor 出口IPの評判による。投稿内容・アカウントとは無関係）\n" + message
             tor_exit_ip = exit_ip()
             if mode == "tor":
                 # IPで弾かれたかどうかを後から判断できるよう、詳細にも出口IPを残す
                 message += f"\ntor_exit_ip: {tor_exit_ip or '取得できませんでした'}"
-            posting_logger.error(
-                f"tweet_id={tweet_id} status=failed error_code=X_API_{status_code} "
+            # Cloudflare の場合は呼び出し側（予約投稿）が時刻をずらして再試行するため WARNING にとどめる
+            log = posting_logger.warning if cloudflare else posting_logger.error
+            log(
+                f"tweet_id={tweet_id} status={'blocked' if cloudflare else 'failed'} error_code={error_code} "
                 f"error_message=\"{_one_line(message)}\" posted_via_tor={mode == 'tor'} tor_exit_ip={tor_exit_ip}"
             )
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),
-                error_code=f"X_API_{status_code}", error_message=message,
+                error_code=error_code, error_message=message,
                 retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip,
             )
 
