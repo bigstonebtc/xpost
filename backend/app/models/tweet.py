@@ -38,5 +38,5 @@ class Tweet(Base):
     used_type = Column(Text, nullable=True)
     # --- 予約時レビューで書き換える前の本文。レビュー付きで予約されたときだけ値を持つ ---
     original_content = Column(String(1024), nullable=True)
-    # --- 未予約に戻した日時（投稿失敗→Reschedule）。キュー一覧の並び順にだけ使い、無ければ created_at を使う ---
+    # --- 未予約に戻した日時（投稿失敗→Reschedule、予約済み→unschedule）。キュー一覧の並び順にだけ使い、無ければ created_at を使う ---
     queued_at = Column(TZDateTime(), nullable=True)

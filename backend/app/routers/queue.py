@@ -336,6 +336,8 @@ def unschedule_tweet_post(tweet_id: int, db: Session = Depends(get_db), user: st
     unschedule_tweet(user, tweet_id)
     tweet.status = TweetStatus.queued
     tweet.scheduled_at = None
+    # 押した日時で未予約に戻す（一覧では新しく作った投稿と同じく上の方に並ぶ）
+    tweet.queued_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True}
 
