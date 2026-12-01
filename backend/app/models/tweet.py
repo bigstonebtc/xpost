@@ -3,6 +3,7 @@ from sqlalchemy.sql import func
 from app.database import Base
 from app.db_types import TZDateTime
 import enum
+from datetime import datetime, timezone
 
 
 class TweetStatus(str, enum.Enum):
@@ -38,5 +39,7 @@ class Tweet(Base):
     used_type = Column(Text, nullable=True)
     # --- 予約時レビューで書き換える前の本文。レビュー付きで予約されたときだけ値を持つ ---
     original_content = Column(String(1024), nullable=True)
-    # --- 未予約に戻した日時（投稿失敗→Reschedule、予約済み→unschedule）。キュー一覧の並び順にだけ使い、無ければ created_at を使う ---
-    queued_at = Column(TZDateTime(), nullable=True)
+    # --- 未予約の一覧に入った日時（作成時、投稿失敗→Reschedule、予約済み→unschedule）。キュー一覧の並び順に使う。
+    # 作成時はアプリ側で入れる（DB 任せの created_at は環境によって入らないことがあり、並び順が崩れたため）。
+    # この列ができる前の投稿は NULL なので、並べるときは created_at で補う ---
+    queued_at = Column(TZDateTime(), nullable=True, default=lambda: datetime.now(timezone.utc))
