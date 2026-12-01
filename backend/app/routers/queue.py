@@ -147,15 +147,28 @@ def post_tweet_now(tweet_id: int, db: Session = Depends(get_db), user: str = Dep
     ).first()
     if not tweet:
         raise HTTPException(status_code=404, detail="ツイートが見つかりません")
-    _check_char_limit(tweet, db)
+
+    # 有効なレビュー用プロンプトが選ばれていれば（Review: なし 以外）、Schedule と同じくレビューしてから投稿する。
+    # レビューに失敗したら投稿しない。投稿が失敗した場合はレビュー結果を保存せず、元の本文のまま残す
+    # （次に押したときに元の本文から改めてレビューする）
+    ps = db.query(PostingSettings).first()
+    review_prompt = get_review_prompt(user, ps.review_prompt_file if ps else None)
+    if review_prompt:
+        original, content = _review_content(tweet, review_prompt["filename"], db, user, "投稿")
+    else:
+        _check_char_limit(tweet, db)
+        original, content = None, tweet.content
 
     image_path = tweet.image_path
     try:
         started_at = time.monotonic()
-        result = post_tweet_with_retry(user, tweet.content, image_path, tweet_id=tweet_id)
+        result = post_tweet_with_retry(user, content, image_path, tweet_id=tweet_id)
         elapsed = time.monotonic() - started_at
 
         if result.ok:
+            if original is not None:
+                tweet.original_content = original
+                tweet.content = content
             tweet.status = TweetStatus.posted
             tweet.posted_at = datetime.now(timezone.utc)
             tweet.x_tweet_id = result.x_tweet_id
@@ -186,7 +199,8 @@ def post_tweet_now(tweet_id: int, db: Session = Depends(get_db), user: str = Dep
         db.commit()
         raise HTTPException(
             status_code=502,
-            detail=f"投稿できませんでした（{result.error_code}: {result.error_message}）。投稿はキューに残っています",
+            detail=f"投稿できませんでした（{result.error_code}: {result.error_message}）。投稿はキューに残っています"
+                   + ("（レビュー結果は保存せず、元の本文のまま残しています）" if original is not None else ""),
         )
 
     except RateLimitExceeded as e:
@@ -253,32 +267,20 @@ def schedule_tweet_post(tweet_id: int, db: Session = Depends(get_db), user: str 
     return {"scheduled_at": scheduled_at}
 
 
-def _review_and_schedule(tweet_id: int, db: Session, user: str):
-    """有効なレビュー用プロンプトで本文をレビューし、修正後の本文に置き換えて予約する。
-    予約時刻の決め方は通常の Schedule と同じ。レビューに失敗した場合は予約せず、
-    投稿は未予約のまま残す。本文末尾のニュースURLはレビュー対象外とし、そのまま引き継ぐ。"""
+def _review_content(tweet: Tweet, prompt_file: str, db: Session, user: str, action: str) -> tuple[str, str]:
+    """有効なレビュー用プロンプトで本文をレビューし、(元の本文, 修正後の本文) を返す。
+    本文末尾のニュースURLはレビュー対象外とし、そのまま引き継ぐ。レビューに失敗した場合や、
+    レビュー中に投稿が変更された場合は HTTPException を送出する（呼び出し側は予約・投稿しない）。
+    action はエラーメッセージ用の「予約」「投稿」。"""
     logger = get_logger(user, "posting")
+    tweet_id = tweet.id
 
     def fail(status_code: int, detail: str):
         logger.warning(f"review failed tweet_id={tweet_id}: {detail}")
         raise HTTPException(status_code=status_code, detail=detail)
 
-    tweet = db.query(Tweet).filter(Tweet.id == tweet_id, Tweet.status == TweetStatus.queued).first()
-    if not tweet:
-        raise HTTPException(status_code=404, detail="ツイートが見つかりません")
-
-    ps = db.query(PostingSettings).first()
-    prompt_file = ps.review_prompt_file if ps else None
-    if not prompt_file:
-        fail(400, "レビュー用プロンプトが設定されていません")
-    days_ahead = ps.schedule_days_ahead if ps else DEFAULT_SCHEDULE_DAYS_AHEAD
-    daily_limit = ps.daily_schedule_limit if ps else 10
-
-    # 空き枠が無ければ、APIを呼ぶ前に打ち切る（結果を予約できず料金だけかかるのを防ぐ）
-    if pick_weighted_day(days_ahead, daily_limit, db) is None:
-        fail(400, "予約範囲内に空き枠がありません")
-
     original = tweet.content
+    original_status = tweet.status
     match = _ATTACHED_URL_RE.search(original)
     body = original[:match.start()].rstrip() if match else original
     url_suffix = "\n" + match.group(1) if match else ""
@@ -299,20 +301,48 @@ def _review_and_schedule(tweet_id: int, db: Session, user: str):
 
     new_content = result["text"] + url_suffix
     if len(new_content) > 1024:
-        fail(400, "レビュー後の本文が1024文字を超えたため予約しませんでした")
+        fail(400, f"レビュー後の本文が1024文字を超えたため{action}しませんでした")
     try:
         _check_content_char_limit(new_content, db)
     except HTTPException:
-        fail(400, "レビュー後の本文が140文字を超えたため予約しませんでした")
+        fail(400, f"レビュー後の本文が140文字を超えたため{action}しませんでした")
 
     # レビュー中（数秒〜数十秒）に別画面で編集・削除・予約された場合は、その操作を優先する
     db.refresh(tweet)
-    if tweet.status != TweetStatus.queued or tweet.content != original:
-        fail(409, "レビュー中に投稿が変更されたため予約しませんでした")
+    if tweet.status != original_status or tweet.content != original:
+        fail(409, f"レビュー中に投稿が変更されたため{action}しませんでした")
+
+    logger.info(
+        f"review succeeded tweet_id={tweet_id} prompt={prompt_file} action={action} "
+        f"tokens={result['input_tokens']}+{result['output_tokens']} in {elapsed:.1f}s"
+    )
+    return original, new_content
+
+
+def _review_and_schedule(tweet_id: int, db: Session, user: str):
+    """有効なレビュー用プロンプトで本文をレビューし、修正後の本文に置き換えて予約する。
+    予約時刻の決め方は通常の Schedule と同じ。レビューに失敗した場合は予約せず、
+    投稿は未予約のまま残す。"""
+    tweet = db.query(Tweet).filter(Tweet.id == tweet_id, Tweet.status == TweetStatus.queued).first()
+    if not tweet:
+        raise HTTPException(status_code=404, detail="ツイートが見つかりません")
+
+    ps = db.query(PostingSettings).first()
+    prompt_file = ps.review_prompt_file if ps else None
+    if not prompt_file:
+        raise HTTPException(status_code=400, detail="レビュー用プロンプトが設定されていません")
+    days_ahead = ps.schedule_days_ahead if ps else DEFAULT_SCHEDULE_DAYS_AHEAD
+    daily_limit = ps.daily_schedule_limit if ps else 10
+
+    # 空き枠が無ければ、APIを呼ぶ前に打ち切る（結果を予約できず料金だけかかるのを防ぐ）
+    if pick_weighted_day(days_ahead, daily_limit, db) is None:
+        raise HTTPException(status_code=400, detail="予約範囲内に空き枠がありません")
+
+    original, new_content = _review_content(tweet, prompt_file, db, user, "予約")
 
     scheduled_at = schedule_one(days_ahead, daily_limit, db)
     if scheduled_at is None:
-        fail(400, "予約範囲内に空き枠がありません")
+        raise HTTPException(status_code=400, detail="予約範囲内に空き枠がありません")
 
     tweet.original_content = original
     tweet.cloudflare_retry_count = 0
@@ -321,11 +351,7 @@ def _review_and_schedule(tweet_id: int, db: Session, user: str):
     tweet.scheduled_at = scheduled_at
     db.commit()
     schedule_tweet(user, tweet_id, scheduled_at)
-
-    logger.info(
-        f"review succeeded tweet_id={tweet_id} prompt={prompt_file} "
-        f"tokens={result['input_tokens']}+{result['output_tokens']} in {elapsed:.1f}s scheduled_at={scheduled_at}"
-    )
+    get_logger(user, "posting").info(f"tweet_id={tweet_id} reviewed and scheduled_at={scheduled_at}")
     return {"scheduled_at": scheduled_at}
 
 
