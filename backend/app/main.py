@@ -82,6 +82,16 @@ def _ensure_review_columns(user_id: str) -> None:
         conn.commit()
 
 
+def _ensure_tweet_queued_at_column(user_id: str) -> None:
+    """未予約に戻した日時（tweets.queued_at）のカラムを追加する（冪等）。"""
+    engine = get_engine(user_id)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tweets)").fetchall()}
+        if "queued_at" not in cols:
+            conn.exec_driver_sql("ALTER TABLE tweets ADD COLUMN queued_at DATETIME")
+        conn.commit()
+
+
 def _recover_scheduled_tweets(user_id: str) -> None:
     from app.models.tweet import Tweet, TweetStatus
     from app.services.scheduler import schedule_tweet
@@ -197,6 +207,7 @@ def _init_user(user_id: str) -> None:
     _ensure_posting_settings_schedule_days_column(user_id)
     _ensure_posting_settings_schedule_days_ahead_column(user_id)
     _ensure_review_columns(user_id)
+    _ensure_tweet_queued_at_column(user_id)
 
     _seed_news_data(user_id)
     _ensure_news_sources_v2(user_id)

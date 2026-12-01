@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import case
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -106,6 +106,9 @@ def list_queue(db: Session = Depends(get_db), _=Depends(get_current_user)):
                 else_=2,
             ),
             nulls_last(asc(Tweet.scheduled_at)),
+            # 未予約は「キューに入った日時」の新しい順。Reschedule で戻した投稿は
+            # 押した日時（queued_at）で並べ、それ以外は作成日時で並べる
+            func.coalesce(Tweet.queued_at, Tweet.created_at).desc(),
             Tweet.id.desc()
         )
         .all()
@@ -209,6 +212,8 @@ def reschedule_tweet(tweet_id: int, db: Session = Depends(get_db), user: str = D
     tweet.error_message = None
     tweet.retry_attempt = 0
     tweet.failed_at = None
+    # 押した日時で未予約に戻す（一覧では新しく作った投稿と同じく上の方に並ぶ）
+    tweet.queued_at = datetime.now(timezone.utc)
     db.commit()
     get_logger(user, "posting").info(f"tweet_id={tweet_id} rescheduled: status=queued")
     return {"ok": True}
