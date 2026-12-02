@@ -30,7 +30,7 @@ def _extract_json(text: str):
                 return obj
             except json.JSONDecodeError:
                 continue
-    raise ValueError("JSONブロックが見つかりません")
+    raise ValueError("no JSON block found")
 
 
 def _normalize_result(parsed) -> dict:
@@ -120,7 +120,7 @@ def search_news_for_tweet(
     cost_usd = estimate_cost(user_id, message.usage.input_tokens, message.usage.output_tokens)
 
     if message.stop_reason == "max_tokens":
-        logger.error(f"news-search: max_tokensに到達し最終回答を得られませんでした ({elapsed:.1f}s)")
+        logger.error(f"news-search: hit max_tokens without a final answer ({elapsed:.1f}s)")
         return {"found": False, "reason": "応答が長くなりすぎたため記事を特定できませんでした", "tokens": total_tokens, "cost_usd": cost_usd}
 
     # web_search使用時、Claudeは検索経過の説明文を複数のtextブロックに分けて出力することがあり、
@@ -139,14 +139,14 @@ def search_news_for_tweet(
         try:
             parsed = _extract_json(text)
         except Exception as e:
-            logger.error(f"news-search: JSON解析失敗: {e}, raw={raw_text[:2000]!r}")
+            logger.error(f"news-search: JSON parse failed: {e}, raw={raw_text[:2000]!r}")
             return {"found": False, "reason": "記事情報の解析に失敗しました", "tokens": total_tokens, "cost_usd": cost_usd}
 
     result = _normalize_result(parsed)
 
     if result["found"]:
         ratings = ", ".join(str(a.get("rating")) for a in result["articles"])
-        logger.info(f"news-search: found {len(result['articles'])}件 ratings=[{ratings}] in {elapsed:.1f}s")
+        logger.info(f"news-search: found {len(result['articles'])} article(s) ratings=[{ratings}] in {elapsed:.1f}s")
     else:
         logger.info(f"news-search: not found in {elapsed:.1f}s reason={result.get('reason', '')}")
 

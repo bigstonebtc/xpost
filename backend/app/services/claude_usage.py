@@ -92,7 +92,7 @@ def log_claude_usage(user_id: str, operation_type: str, input_tokens: int, outpu
             finally:
                 fcntl.flock(f.fileno(), fcntl.LOCK_UN)
     except Exception:
-        get_logger(user_id).error("claude_usage.csvへの記録に失敗しました", exc_info=True)
+        get_logger(user_id).error("failed to write to claude_usage.csv", exc_info=True)
 
 
 def get_claude_stats(user_id: str) -> dict:

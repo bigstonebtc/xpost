@@ -119,7 +119,7 @@ def _recover_scheduled_tweets(user_id: str) -> None:
             if run_at <= now:
                 run_at = now + timedelta(minutes=1)
             schedule_tweet(user_id, tweet.id, run_at)
-            system_logger.info(f"user={user_id} tweet_id={tweet.id} を再スケジュール: {run_at}")
+            system_logger.info(f"user={user_id} tweet_id={tweet.id} rescheduled: {run_at}")
     finally:
         db.close()
 
@@ -226,7 +226,7 @@ def _init_user(user_id: str) -> None:
     _recover_scheduled_tweets(user_id)
 
     system_logger.info(
-        f"user={user_id} 初期化完了 posting_mode={posting_mode.get_mode(user_id)} "
+        f"user={user_id} initialized posting_mode={posting_mode.get_mode(user_id)} "
         f"legacy_news_feature_enabled={cfg.legacy_news_feature_enabled}"
     )
     if cfg.legacy_news_feature_enabled:
@@ -236,17 +236,17 @@ def _init_user(user_id: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     version = version_label()
-    system_logger.info(f"xpost v{version} 起動")
+    system_logger.info(f"xpost v{version} started")
     loaded = load_all_users()
-    system_logger.info(f"読み込んだユーザー: {loaded or '(なし)'}")
+    system_logger.info(f"loaded users: {loaded or '(none)'}")
 
     for user_id in loaded:
         try:
             # 各ユーザーの app.log にも起動時のバージョンを残す
-            get_logger(user_id).info(f"xpost v{version} 起動")
+            get_logger(user_id).info(f"xpost v{version} started")
             _init_user(user_id)
         except Exception as e:
-            system_logger.error(f"user={user_id} の初期化に失敗しました（このユーザーは利用不可）: {e}")
+            system_logger.error(f"user={user_id} initialization failed (user disabled): {e}")
 
     cleanup_orphaned_images()
     yield

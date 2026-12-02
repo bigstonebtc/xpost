@@ -65,7 +65,7 @@ def post_tweet(user_id: str, content: str, image_path: str = None, proxy_url: Op
     投稿が成立することはない（direct modeを明示的に選択した場合を除く）。"""
     cfg = get_user_config(user_id)
     if cfg is None:
-        raise RuntimeError(f"user={user_id} の設定が見つかりません")
+        raise RuntimeError(f"config not found for user={user_id}")
 
     client, api_v1 = _get_clients(user_id, cfg)
     _apply_proxy(client, api_v1, proxy_url)
@@ -114,7 +114,7 @@ def is_cloudflare_challenge(resp) -> bool:
     return "text/html" in (headers.get("Content-Type") or "").lower() or body.lstrip().lower().startswith("<!doctype html")
 
 
-def describe_x_error(e: tweepy.errors.HTTPException) -> str:
+def describe_x_error(e: tweepy.errors.HTTPException, for_log: bool = False) -> str:
     """X API のエラーを、原因が分かる文章にする。
 
     tweepy の例外メッセージは本文の errors / detail しか拾わず、本文が JSON でないと
@@ -122,6 +122,7 @@ def describe_x_error(e: tweepy.errors.HTTPException) -> str:
     - JSON なら title / detail / reason / errors[].message などのテキストを並べる
       （どれも無ければ JSON をそのまま残す）
     - 空や JSON でない（Tor の出口IPで弾かれた HTML など）場合は本文の先頭部分をそのまま残す
+    for_log: True ならログ用に見出しを英語にする（ログファイルには英語のみを書く）
     """
     resp = e.response
     status = getattr(resp, "status_code", "UNKNOWN")
@@ -133,7 +134,7 @@ def describe_x_error(e: tweepy.errors.HTTPException) -> str:
     except Exception:
         body = ""
     if not body.strip():
-        return f"{head}\n(レスポンス本文なし)"
+        return f"{head}\n" + ("(empty response body)" if for_log else "(レスポンス本文なし)")
 
     try:
         data = resp.json()
@@ -161,7 +162,7 @@ def describe_x_error(e: tweepy.errors.HTTPException) -> str:
 
     # JSON だが説明が見つからない、または JSON でない場合は本文の先頭をそのまま残す
     snippet = " ".join(body.split())[:_ERROR_BODY_MAX]
-    return f"{head}\n本文（先頭）: {snippet}"
+    return f"{head}\n" + ("body (head): " if for_log else "本文（先頭）: ") + snippet
 
 
 def _one_line(text: str) -> str:
@@ -267,7 +268,7 @@ def post_tweet_with_retry(
                 cf_retries += 1
                 posting_logger.warning(
                     f"tweet_id={tweet_id} status=blocked error_code={CLOUDFLARE_BLOCK} "
-                    f"retry={cf_retries}/{max_cf_retries} tor_exit_ip={tor_exit_ip} → 回線を切り替えて再試行します"
+                    f"retry={cf_retries}/{max_cf_retries} tor_exit_ip={tor_exit_ip} -> switching circuit and retrying"
                 )
                 renew_circuit(user_id)
                 time.sleep(_CLOUDFLARE_RETRY_WAIT_SECONDS)
@@ -281,12 +282,20 @@ def post_tweet_with_retry(
                 message += f"\ntor_exit_ip: {tor_exit_ip or '取得できませんでした'}"
                 if cloudflare:
                     message += f"\n回線を切り替えての再試行: {cf_retries}/{max_cf_retries} 回"
-            # Cloudflare で、呼び出し側（予約投稿）がさらに時刻をずらして再試行する場合は WARNING にとどめる
+            # Cloudflare で、呼び出し側（予約投稿）がさらに時刻をずらして再試行する場合は WARNING にとどめる。
+            # message は画面表示用（日本語を含む）なので、ログには英語の詳細を別に組み立てて書く
+            log_message = describe_x_error(e, for_log=True)
+            if cloudflare:
+                log_message = (
+                    "Blocked by Cloudflare challenge page (Just a moment...) due to Tor exit IP reputation; "
+                    "unrelated to tweet content or account\n" + log_message
+                )
             log = posting_logger.warning if (cloudflare and not final_attempt) else posting_logger.error
             log(
                 f"tweet_id={tweet_id} status={'blocked' if (cloudflare and not final_attempt) else 'failed'} "
-                f"error_code={error_code} error_message=\"{_one_line(message)}\" posted_via_tor={mode == 'tor'} "
+                f"error_code={error_code} error_message=\"{_one_line(log_message)}\" posted_via_tor={mode == 'tor'} "
                 f"tor_exit_ip={tor_exit_ip} attempts={attempts}"
+                + (f" circuit_retries={cf_retries}/{max_cf_retries}" if cloudflare and mode == "tor" else "")
             )
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),

@@ -28,4 +28,4 @@ def cleanup_orphaned_images() -> None:
         for f in user_dir.iterdir():
             if f.is_file() and str(f) not in referenced:
                 f.unlink(missing_ok=True)
-                system_logger.info(f"user={user_id} 未参照の画像を削除: {f.name}")
+                system_logger.info(f"user={user_id} deleted unreferenced image: {f.name}")

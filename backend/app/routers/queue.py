@@ -89,7 +89,7 @@ def reschedule_all(db: Session = Depends(get_db), user: str = Depends(get_curren
         schedule_tweet(user, tweet.id, scheduled_at)
         rescheduled += 1
 
-    get_logger(user, "posting").info(f"reschedule_all: {rescheduled}/{len(tweets)}件を再スケジュールしました")
+    get_logger(user, "posting").info(f"reschedule_all: rescheduled {rescheduled}/{len(tweets)} tweet(s)")
     return {"rescheduled": rescheduled}
 
 
@@ -154,7 +154,7 @@ def post_tweet_now(tweet_id: int, db: Session = Depends(get_db), user: str = Dep
     ps = db.query(PostingSettings).first()
     review_prompt = get_review_prompt(user, ps.review_prompt_file if ps else None)
     if review_prompt:
-        original, content = _review_content(tweet, review_prompt["filename"], db, user, "投稿")
+        original, content = _review_content(tweet, review_prompt["filename"], db, user, "post")
     else:
         _check_char_limit(tweet, db)
         original, content = None, tweet.content
@@ -267,16 +267,21 @@ def schedule_tweet_post(tweet_id: int, db: Session = Depends(get_db), user: str 
     return {"scheduled_at": scheduled_at}
 
 
+_ACTION_LABELS = {"post": "投稿", "schedule": "予約"}
+
+
 def _review_content(tweet: Tweet, prompt_file: str, db: Session, user: str, action: str) -> tuple[str, str]:
     """有効なレビュー用プロンプトで本文をレビューし、(元の本文, 修正後の本文) を返す。
     本文末尾のニュースURLはレビュー対象外とし、そのまま引き継ぐ。レビューに失敗した場合や、
     レビュー中に投稿が変更された場合は HTTPException を送出する（呼び出し側は予約・投稿しない）。
-    action はエラーメッセージ用の「予約」「投稿」。"""
+    action は "post" | "schedule"（ログにはそのまま、エラーメッセージには「投稿」「予約」として出す）。"""
     logger = get_logger(user, "posting")
     tweet_id = tweet.id
+    action_label = _ACTION_LABELS[action]
 
-    def fail(status_code: int, detail: str):
-        logger.warning(f"review failed tweet_id={tweet_id}: {detail}")
+    def fail(status_code: int, detail: str, reason: str):
+        # detail は画面表示用（日本語）、reason はログ用（英語）
+        logger.warning(f"review failed tweet_id={tweet_id} prompt={prompt_file} action={action}: {reason}")
         raise HTTPException(status_code=status_code, detail=detail)
 
     original = tweet.content
@@ -285,32 +290,32 @@ def _review_content(tweet: Tweet, prompt_file: str, db: Session, user: str, acti
     body = original[:match.start()].rstrip() if match else original
     url_suffix = "\n" + match.group(1) if match else ""
     if not body.strip():
-        fail(400, "レビューする本文がありません")
+        fail(400, "レビューする本文がありません", "empty tweet body")
 
     started_at = time.monotonic()
     try:
         result = review_tweet(user, body, prompt_file)
     except RateLimitExceeded as e:
-        fail(429, format_message(e.api_type, e.reset_at))
+        fail(429, format_message(e.api_type, e.reset_at), f"{e.api_type} rate limit exceeded")
     except ReviewError as e:
-        fail(502, f"レビューに失敗しました: {e}")
+        fail(502, f"レビューに失敗しました: {e}", e.log_message)
     except Exception as e:
         logger.error(f"review error tweet_id={tweet_id}: {e}", exc_info=True)
-        fail(502, f"レビューに失敗しました: {e}")
+        fail(502, f"レビューに失敗しました: {e}", f"unexpected error: {e}")
     elapsed = time.monotonic() - started_at
 
     new_content = result["text"] + url_suffix
     if len(new_content) > 1024:
-        fail(400, f"レビュー後の本文が1024文字を超えたため{action}しませんでした")
+        fail(400, f"レビュー後の本文が1024文字を超えたため{action_label}しませんでした", "reviewed text exceeds 1024 chars")
     try:
         _check_content_char_limit(new_content, db)
     except HTTPException:
-        fail(400, f"レビュー後の本文が140文字を超えたため{action}しませんでした")
+        fail(400, f"レビュー後の本文が140文字を超えたため{action_label}しませんでした", "reviewed text exceeds 140 chars")
 
     # レビュー中（数秒〜数十秒）に別画面で編集・削除・予約された場合は、その操作を優先する
     db.refresh(tweet)
     if tweet.status != original_status or tweet.content != original:
-        fail(409, f"レビュー中に投稿が変更されたため{action}しませんでした")
+        fail(409, f"レビュー中に投稿が変更されたため{action_label}しませんでした", "tweet changed during review")
 
     logger.info(
         f"review succeeded tweet_id={tweet_id} prompt={prompt_file} action={action} "
@@ -338,7 +343,7 @@ def _review_and_schedule(tweet_id: int, db: Session, user: str):
     if pick_weighted_day(days_ahead, daily_limit, db) is None:
         raise HTTPException(status_code=400, detail="予約範囲内に空き枠がありません")
 
-    original, new_content = _review_content(tweet, prompt_file, db, user, "予約")
+    original, new_content = _review_content(tweet, prompt_file, db, user, "schedule")
 
     scheduled_at = schedule_one(days_ahead, daily_limit, db)
     if scheduled_at is None:

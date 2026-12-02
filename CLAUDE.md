@@ -31,3 +31,10 @@ IPアドレス・ホスト名をハードコードしない。`localhost` / `127
   バージョンの正は `VERSION` ファイルとそのコミット履歴
 - アプリ本体に変更の無い push（CLAUDE.md・README などの文書だけの変更）では番号を上げない
 - デプロイ用スクリプト（update_prod.sh）はバージョン管理に関与させない
+
+## ログは英語で書く
+
+- ログファイル（app.log / posting.log / generation.log / news.log など）と標準出力のログには日本語を書かない。メッセージはすべて英語にする
+- 画面表示用の日本語メッセージ（HTTPException の detail、DB に保存して画面に出す error_message など）をそのままログに流さない。ログ用の英語メッセージを別に用意する
+- ログに入りうる例外メッセージ（RuntimeError / ValueError など）も英語にする
+- ニュースの見出しや RSS 名、Claude の応答本文などのデータ自体は翻訳しない

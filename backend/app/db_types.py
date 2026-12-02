@@ -26,7 +26,7 @@ class TZDateTime(TypeDecorator):
             return None
         if value.tzinfo is None:
             # 呼び出し側の実装ミスで素通ししてしまわないよう明示的に弾く。
-            raise ValueError("naive datetime は保存できません（tzinfo付きにしてください）")
+            raise ValueError("cannot store a naive datetime (tzinfo is required)")
         return value.astimezone(timezone.utc).replace(tzinfo=None)
 
     def process_result_value(self, value: datetime | None, dialect):

@@ -79,5 +79,5 @@ def queue_fixed_tweet(fixed_tweet_id: int, db: Session = Depends(get_db), user: 
     item.use_count += 1
     db.commit()
 
-    get_logger(user).info(f"fixed_tweet_id={fixed_tweet_id} をキューへ投入しました（tweet_id={tweet.id}）")
+    get_logger(user).info(f"fixed_tweet_id={fixed_tweet_id} added to queue (tweet_id={tweet.id})")
     return tweet

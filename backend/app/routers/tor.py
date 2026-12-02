@@ -21,5 +21,5 @@ def restart_tor(user: str = Depends(get_current_user)):
         tor_service.restart_tor_container()
         return tor_service.check_status(cfg.tor_proxy, cfg.tor_timeout)
     except Exception as e:
-        system_logger.error(f"Tor再起動に失敗しました（要求者: user={user}）: {e}", exc_info=True)
+        system_logger.error(f"Tor restart failed (requested by user={user}): {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Tor再起動に失敗しました: {e}")

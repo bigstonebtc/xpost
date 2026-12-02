@@ -69,8 +69,8 @@ def load_user_config(user_id: str) -> UserConfig:
     secret_key = raw.get("SECRET_KEY", "")
     if not admin_password_hash or not secret_key:
         raise ValueError(
-            "ADMIN_PASSWORD_HASH / SECRET_KEY が env.conf にありません"
-            "（setup_user.sh の実行が必要です）"
+            "ADMIN_PASSWORD_HASH / SECRET_KEY missing in env.conf"
+            " (run setup_user.sh)"
         )
 
     return UserConfig(

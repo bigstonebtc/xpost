@@ -22,7 +22,11 @@ REVIEW_TARGET_PLACEHOLDER = "{review_target}"
 
 
 class ReviewError(Exception):
-    pass
+    """message は画面表示用（日本語）、log_message はログ用（英語）。"""
+
+    def __init__(self, message: str, log_message: str):
+        super().__init__(message)
+        self.log_message = log_message
 
 
 def _prompt_path(user_id: str, filename: str):
@@ -50,15 +54,18 @@ def review_tweet(user_id: str, text: str, prompt_file: str) -> dict:
     try:
         prompt_cfg = load_prompt(user_id, prompt_file)
     except PromptError as e:
-        raise ReviewError(str(e)) from e
+        raise ReviewError(str(e), f"failed to load review prompt: {prompt_file}") from e
     prompt, documents = prompt_cfg["prompt"], prompt_cfg["documents"]
     if REVIEW_TARGET_PLACEHOLDER not in prompt:
-        raise ReviewError(f"レビュー用プロンプトに {REVIEW_TARGET_PLACEHOLDER} がありません")
+        raise ReviewError(
+            f"レビュー用プロンプトに {REVIEW_TARGET_PLACEHOLDER} がありません",
+            f"review prompt has no {REVIEW_TARGET_PLACEHOLDER} placeholder",
+        )
 
     cfg = get_user_config(user_id)
     api_key = cfg.anthropic_api_key if cfg else ""
     if not api_key:
-        raise ReviewError("Anthropic APIキーが設定されていません")
+        raise ReviewError("Anthropic APIキーが設定されていません", "Anthropic API key is not set")
 
     user_content = []
     source = _load_documents(user_id, documents)
@@ -76,17 +83,17 @@ def review_tweet(user_id: str, text: str, prompt_file: str) -> dict:
             messages=[{"role": "user", "content": user_content}],
         )
     except anthropic.APITimeoutError as e:
-        raise ReviewError("Claude APIがタイムアウトしました") from e
+        raise ReviewError("Claude APIがタイムアウトしました", "Claude API timed out") from e
     except anthropic.APIError as e:
-        raise ReviewError(f"Claude APIエラー: {e}") from e
+        raise ReviewError(f"Claude APIエラー: {e}", f"Claude API error: {e}") from e
 
     log_claude_usage(user_id, "review", message.usage.input_tokens, message.usage.output_tokens)
 
     if message.stop_reason == "max_tokens":
-        raise ReviewError("レビュー結果が長すぎて途中で打ち切られました")
+        raise ReviewError("レビュー結果が長すぎて途中で打ち切られました", "review output truncated at max_tokens")
     reviewed = "".join(b.text for b in message.content if b.type == "text").strip()
     if not reviewed:
-        raise ReviewError("レビュー結果が空でした")
+        raise ReviewError("レビュー結果が空でした", "review output was empty")
 
     return {
         "text": reviewed,

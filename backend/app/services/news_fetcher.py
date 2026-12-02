@@ -81,10 +81,10 @@ def _ai_relevance_check(user_id: str, api_key: str, title: str, summary: str, pr
         result = json.loads(text)
         return bool(result.get("relevant", False))
     except RateLimitExceeded:
-        logger.warning("AI判定スキップ: anthropic レート制限超過")
+        logger.warning("AI relevance check skipped: anthropic rate limit exceeded")
         return False
     except Exception as e:
-        logger.error(f"AI判定エラー: {e}, rest={repr(locals().get('rest', ''))}")
+        logger.error(f"AI relevance check error: {e}, rest={repr(locals().get('rest', ''))}")
         return False
 
 
@@ -126,12 +126,12 @@ def fetch_and_process(user_id: str) -> dict:
                 finally:
                     socket.setdefaulttimeout(old_timeout)
             except Exception as e:
-                logger.warning(f"RSS取得エラー {source.name} ({source.url}): {e}")
+                logger.warning(f"RSS fetch error {source.name} ({source.url}): {e}")
                 continue
 
             status = getattr(feed, "status", None)
             if status and status >= 400:
-                logger.warning(f"RSS HTTP {status} — スキップ: {source.name} ({source.url})")
+                logger.warning(f"RSS HTTP {status} - skipped: {source.name} ({source.url})")
                 continue
 
             count_this_source = 0
@@ -183,7 +183,7 @@ def fetch_and_process(user_id: str) -> dict:
                 try:
                     tweet_text = generate_tweet_from_news(user_id, title, summary, prompt_file=news_prompt_file)
                 except RateLimitExceeded:
-                    logger.warning(f"ツイート生成スキップ: anthropic レート制限超過 ({title[:30]})")
+                    logger.warning(f"tweet generation skipped: anthropic rate limit exceeded ({title[:30]})")
                     tweet_text = None
 
                 db.add(NewsItem(
@@ -212,7 +212,7 @@ def fetch_and_process(user_id: str) -> dict:
 
     except Exception as e:
         db.rollback()
-        logger.error(f"エラー: {e}", exc_info=True)
+        logger.error(f"error: {e}", exc_info=True)
         raise
     finally:
         db.close()

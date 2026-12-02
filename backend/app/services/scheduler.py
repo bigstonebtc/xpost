@@ -30,10 +30,10 @@ def _execute_post(user_id: str, tweet_id: int):
     try:
         tweet = db.query(Tweet).filter(Tweet.id == tweet_id).first()
         if not tweet:
-            posting_logger.warning(f"tweet_id={tweet_id} が見つかりません")
+            posting_logger.warning(f"tweet_id={tweet_id} not found")
             return
         if tweet.status != TweetStatus.scheduled:
-            posting_logger.warning(f"tweet_id={tweet_id} のステータスが scheduled ではありません: {tweet.status}")
+            posting_logger.warning(f"tweet_id={tweet_id} status is not scheduled: {tweet.status}")
             return
         posting_logger.info(f"schedule executed: tweet_id={tweet_id}")
         # Cloudflare に1巡すべて弾かれたら、予約のまま時刻をずらしてもう1巡試す（予約投稿のみ）。
@@ -127,12 +127,12 @@ def unschedule_tweet(user_id: str, tweet_id: int):
 def _run_news_fetch(user_id: str):
     from app.services.news_fetcher import fetch_and_process
     news_logger = get_logger(user_id, "news")
-    news_logger.info("ニュース自動取得開始")
+    news_logger.info("auto news fetch started")
     try:
         stats = fetch_and_process(user_id)
-        news_logger.info(f"ニュース自動取得完了: {stats}")
+        news_logger.info(f"auto news fetch completed: {stats}")
     except Exception as e:
-        news_logger.error(f"ニュース取得エラー: {e}", exc_info=True)
+        news_logger.error(f"news fetch error: {e}", exc_info=True)
 
 
 def setup_news_fetch_jobs(user_id: str):
@@ -153,7 +153,7 @@ def setup_news_fetch_jobs(user_id: str):
                     id=job_id,
                     replace_existing=True,
                 )
-                app_logger.info(f"ニュース取得ジョブ登録: slot={slot.slot_number} hour={slot.hour}JST")
+                app_logger.info(f"news fetch job registered: slot={slot.slot_number} hour={slot.hour}JST")
             else:
                 try:
                     scheduler.remove_job(job_id)

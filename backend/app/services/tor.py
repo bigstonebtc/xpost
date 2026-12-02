@@ -127,10 +127,10 @@ def restart_tor_container(wait_healthy_seconds: int = 30) -> dict:
     )
     if not containers:
         raise RuntimeError(
-            f"torコンテナが見つかりません（label com.docker.compose.service={TOR_COMPOSE_SERVICE}）"
+            f"tor container not found (label com.docker.compose.service={TOR_COMPOSE_SERVICE})"
         )
     container = containers[0]
-    system_logger.info(f"torコンテナを再起動します: {container.name} ({container.id[:12]})")
+    system_logger.info(f"restarting tor container: {container.name} ({container.id[:12]})")
     container.restart(timeout=10)
 
     deadline = time.monotonic() + wait_healthy_seconds
@@ -141,6 +141,6 @@ def restart_tor_container(wait_healthy_seconds: int = 30) -> dict:
             break
         time.sleep(2)
     else:
-        system_logger.warning(f"torコンテナがhealthyになる前にタイムアウトしました: {container.name}")
+        system_logger.warning(f"timed out before tor container became healthy: {container.name}")
 
     return None
