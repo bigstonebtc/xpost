@@ -8,7 +8,7 @@ import tweepy
 
 from app.logger import get_logger
 from app.services import posting_mode
-from app.services.tor import circuit_proxy_url, lookup_exit_ip, renew_circuit
+from app.services.tor import circuit_id, circuit_proxy_url, lookup_exit_ip, renew_circuit
 from app.user_registry import UserConfig, get_user_config
 from app.utils.rate_limit import RateLimitExceeded, check_and_record
 
@@ -88,6 +88,7 @@ class PostResult:
     error_message: Optional[str] = None
     retry_attempt: int = 0
     tor_exit_ip: Optional[str] = None
+    circuit: Optional[str] = None  # 最後の試行で使った回線用ユーザー名の識別子（tor mode のみ。ログ用）
     attempts: int = 1  # X への投稿を試みた回数（Cloudflare で回線を切り替えた再試行を含む）
 
 
@@ -215,6 +216,7 @@ def post_tweet_with_retry(
 
     while True:
         url = proxy_url()
+        circuit = circuit_id(user_id) if url else None
         attempts += 1
         try:
             x_id = post_tweet(user_id, content, image_path, url)
@@ -222,7 +224,7 @@ def post_tweet_with_retry(
                 posting_logger.info(f"tweet_id={tweet_id} retry succeeded after {retry_attempt} attempt(s)")
             return PostResult(
                 ok=True, x_tweet_id=x_id, posted_via_tor=(mode == "tor"), retry_attempt=retry_attempt,
-                tor_exit_ip=exit_ip(url), attempts=attempts,
+                tor_exit_ip=exit_ip(url), attempts=attempts, circuit=circuit,
             )
 
         except RateLimitExceeded:
@@ -242,7 +244,7 @@ def post_tweet_with_retry(
             if retry_attempt >= _MAX_RETRIES:
                 posting_logger.error(
                     f"tweet_id={tweet_id} status=failed error_code=TOR_CONNECTION_TIMEOUT "
-                    f"error_message=\"{e}\" retry_attempts={retry_attempt}"
+                    f"error_message=\"{e}\" retry_attempts={retry_attempt} circuit={circuit}"
                 )
                 return PostResult(
                     ok=False, posted_via_tor=False,
@@ -253,7 +255,7 @@ def post_tweet_with_retry(
             wait_seconds = 30 * retry_attempt
             posting_logger.warning(
                 f"tweet_id={tweet_id} retry_attempt={retry_attempt} error_code=TOR_CONNECTION_TIMEOUT "
-                f"error_message=\"{e}\" next_retry_in={wait_seconds}s"
+                f"error_message=\"{e}\" next_retry_in={wait_seconds}s circuit={circuit}"
             )
             time.sleep(wait_seconds)
 
@@ -268,7 +270,7 @@ def post_tweet_with_retry(
                 cf_retries += 1
                 posting_logger.warning(
                     f"tweet_id={tweet_id} status=blocked error_code={CLOUDFLARE_BLOCK} "
-                    f"retry={cf_retries}/{max_cf_retries} tor_exit_ip={tor_exit_ip} -> switching circuit and retrying"
+                    f"retry={cf_retries}/{max_cf_retries} tor_exit_ip={tor_exit_ip} circuit={circuit} -> switching circuit and retrying"
                 )
                 renew_circuit(user_id)
                 time.sleep(_CLOUDFLARE_RETRY_WAIT_SECONDS)
@@ -294,13 +296,13 @@ def post_tweet_with_retry(
             log(
                 f"tweet_id={tweet_id} status={'blocked' if (cloudflare and not final_attempt) else 'failed'} "
                 f"error_code={error_code} error_message=\"{_one_line(log_message)}\" posted_via_tor={mode == 'tor'} "
-                f"tor_exit_ip={tor_exit_ip} attempts={attempts}"
+                f"tor_exit_ip={tor_exit_ip} circuit={circuit} attempts={attempts}"
                 + (f" circuit_retries={cf_retries}/{max_cf_retries}" if cloudflare and mode == "tor" else "")
             )
             return PostResult(
                 ok=False, posted_via_tor=(mode == "tor"),
                 error_code=error_code, error_message=message,
-                retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip, attempts=attempts,
+                retry_attempt=retry_attempt, tor_exit_ip=tor_exit_ip, attempts=attempts, circuit=circuit,
             )
 
         except Exception as e:

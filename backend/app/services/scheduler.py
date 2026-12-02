@@ -67,7 +67,7 @@ def _execute_post(user_id: str, tweet_id: int):
                 Path(image_path).unlink(missing_ok=True)
             posting_logger.info(
                 f"posted tweet_id={tweet_id} x_id={result.x_tweet_id} posted_via_tor={result.posted_via_tor} "
-                f"tor_exit_ip={result.tor_exit_ip} attempts={result.attempts} "
+                f"tor_exit_ip={result.tor_exit_ip} circuit={result.circuit} attempts={result.attempts} "
                 f"in {elapsed:.1f}s"
             )
         elif (
@@ -86,7 +86,7 @@ def _execute_post(user_id: str, tweet_id: int):
             posting_logger.warning(
                 f"tweet_id={tweet_id} error_code={CLOUDFLARE_BLOCK} "
                 f"reschedule={tweet.cloudflare_retry_count}/{max_reschedules} tor_exit_ip={result.tor_exit_ip} "
-                f"next_run_at={next_run.isoformat()}"
+                f"circuit={result.circuit} next_run_at={next_run.isoformat()}"
             )
         else:
             tweet.status = TweetStatus.failed

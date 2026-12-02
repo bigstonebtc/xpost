@@ -89,6 +89,14 @@ def renew_circuit(user_id: str) -> str:
     return name
 
 
+def circuit_id(user_id: str) -> str | None:
+    """ログ用に、いまの回線用ユーザー名のランダム部分（12桁の16進）を返す。未作成なら None。
+    同じ値なら同じユーザー名で接続している（出口が変わっていれば Tor 側が回線を作り直した）と判断できる。"""
+    with _circuit_lock:
+        name = _circuit_names.get(user_id)
+    return name.rsplit("-", 1)[-1] if name else None
+
+
 def circuit_proxy_url(user_id: str, tor_proxy: str) -> str:
     """tor_proxy（例: socks5h://tor:9050）に、そのユーザーの回線用ユーザー名を付けた URL を返す。
     パスワードは回線を分けるための目印にすぎないので固定値。"""
