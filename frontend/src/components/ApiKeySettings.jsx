@@ -10,17 +10,17 @@ const KEYS = [
 ]
 
 const s = {
-  section: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
-  title: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid #eee' },
-  row: { display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f0f0f0', gap: '12px' },
-  label: { fontSize: '13px', width: '180px', flexShrink: 0, color: '#555' },
-  input: { flex: 1, padding: '7px 10px', border: '1px solid #aaa', borderRadius: '4px', fontSize: '13px', fontFamily: 'monospace', boxSizing: 'border-box' },
-  masked: { flex: 1, padding: '7px 10px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '13px', fontFamily: 'monospace', background: '#f9f9f9', color: '#aaa', cursor: 'pointer', userSelect: 'none' },
-  saveBtn: { marginTop: '16px', padding: '8px 20px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  section: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
+  title: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid var(--border-soft)' },
+  row: { display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border-faint)', gap: '12px' },
+  label: { fontSize: '13px', width: '180px', flexShrink: 0, color: 'var(--text-2)' },
+  input: { flex: 1, padding: '7px 10px', border: '1px solid var(--border-dark)', borderRadius: '4px', fontSize: '13px', fontFamily: 'monospace', boxSizing: 'border-box' },
+  masked: { flex: 1, padding: '7px 10px', border: '1px solid var(--border-input)', borderRadius: '4px', fontSize: '13px', fontFamily: 'monospace', background: 'var(--surface-subtle-2)', color: 'var(--text-faint)', cursor: 'pointer', userSelect: 'none' },
+  saveBtn: { marginTop: '16px', padding: '8px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
   restartBtn: { padding: '9px 22px', background: '#c53030', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  notice: { fontSize: '12px', color: '#c05621', marginTop: '10px' },
-  okMsg: { color: '#198754', fontSize: '13px', marginTop: '8px' },
-  errMsg: { color: '#dc3545', fontSize: '13px', marginTop: '8px' },
+  notice: { fontSize: '12px', color: 'var(--orange-dark)', marginTop: '10px' },
+  okMsg: { color: 'var(--success)', fontSize: '13px', marginTop: '8px' },
+  errMsg: { color: 'var(--danger)', fontSize: '13px', marginTop: '8px' },
 }
 
 export default function ApiKeySettings() {
@@ -117,7 +117,7 @@ export default function ApiKeySettings() {
     setTimeout(() => window.location.reload(), 30000)
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div>

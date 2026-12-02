@@ -5,35 +5,35 @@ const s = {
   page: { paddingBottom: '40px' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '20px' },
   title: { fontSize: '18px', fontWeight: 'bold' },
-  newBtn: { padding: '8px 16px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  newBtn: { padding: '8px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
   headerBtns: { display: 'flex', gap: '8px' },
-  backupBtn: { padding: '8px 16px', background: '#fff', color: '#1a1a2e', border: '1px solid #1a1a2e', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  card: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px', marginBottom: '12px' },
+  backupBtn: { padding: '8px 16px', background: 'var(--surface)', color: 'var(--primary-text)', border: '1px solid var(--primary-text)', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px', marginBottom: '12px' },
   cardHeader: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' },
   cardTitle: { fontSize: '16px', fontWeight: 'bold', flex: 1 },
-  docList: { fontSize: '12px', color: '#888', marginBottom: '12px' },
+  docList: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' },
   btnRow: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
   editBtn: { padding: '7px 14px', background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '13px' },
   delBtn: { padding: '7px 14px', background: '#e53e3e', color: '#fff', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '13px' },
   // modal
   overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'stretch', justifyContent: 'center', zIndex: 1000 },
-  modal: { background: '#fff', padding: '24px', width: '100%', maxWidth: '900px', display: 'flex', flexDirection: 'column', overflowY: 'auto' },
+  modal: { background: 'var(--surface)', padding: '24px', width: '100%', maxWidth: '900px', display: 'flex', flexDirection: 'column', overflowY: 'auto' },
   modalTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px' },
-  label: { fontSize: '13px', color: '#555', marginBottom: '4px', display: 'block' },
-  input: { width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box', marginBottom: '12px' },
-  textarea: { width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '13px', fontFamily: 'monospace', lineHeight: '1.6', resize: 'vertical', minHeight: '400px', flex: 1, boxSizing: 'border-box', marginBottom: '12px' },
-  checkboxList: { marginBottom: '12px', maxHeight: '160px', overflowY: 'auto', border: '1px solid #eee', borderRadius: '6px', padding: '8px', flexShrink: 0 },
+  label: { fontSize: '13px', color: 'var(--text-2)', marginBottom: '4px', display: 'block' },
+  input: { width: '100%', padding: '8px', border: '1px solid var(--border-strong)', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box', marginBottom: '12px' },
+  textarea: { width: '100%', padding: '8px', border: '1px solid var(--border-strong)', borderRadius: '6px', fontSize: '13px', fontFamily: 'monospace', lineHeight: '1.6', resize: 'vertical', minHeight: '400px', flex: 1, boxSizing: 'border-box', marginBottom: '12px' },
+  checkboxList: { marginBottom: '12px', maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-soft)', borderRadius: '6px', padding: '8px', flexShrink: 0 },
   checkboxRow: { display: 'flex', alignItems: 'center', gap: '8px', padding: '3px 0', fontSize: '13px' },
   modalBtnRow: { display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '4px' },
-  saveBtn: { padding: '8px 20px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  cancelBtn: { padding: '8px 16px', background: '#fff', color: '#718096', border: '1px solid #ccc', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  errMsg: { color: '#e53e3e', fontSize: '13px', marginBottom: '8px' },
-  warnMsg: { color: '#dd8800', fontSize: '13px', marginBottom: '8px' },
-  successMsg: { color: '#38a169', fontSize: '13px', marginBottom: '8px' },
-  empty: { color: '#999', textAlign: 'center', marginTop: '40px' },
-  hint: { color: '#aaa', marginLeft: '6px', fontWeight: 'normal' },
+  saveBtn: { padding: '8px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  cancelBtn: { padding: '8px 16px', background: 'var(--surface)', color: 'var(--text-gray)', border: '1px solid var(--border-strong)', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  errMsg: { color: 'var(--red)', fontSize: '13px', marginBottom: '8px' },
+  warnMsg: { color: 'var(--orange)', fontSize: '13px', marginBottom: '8px' },
+  successMsg: { color: 'var(--green)', fontSize: '13px', marginBottom: '8px' },
+  empty: { color: 'var(--text-light)', textAlign: 'center', marginTop: '40px' },
+  hint: { color: 'var(--text-faint)', marginLeft: '6px', fontWeight: 'normal' },
   checkboxRowPlain: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginBottom: '12px' },
-  hiddenBadge: { display: 'inline-block', fontSize: '11px', color: '#888', background: '#f0f0f0', borderRadius: '4px', padding: '2px 6px', marginLeft: '8px' },
+  hiddenBadge: { display: 'inline-block', fontSize: '11px', color: 'var(--text-muted)', background: 'var(--surface-2)', borderRadius: '4px', padding: '2px 6px', marginLeft: '8px' },
 }
 
 function PromptModal({ initial, documents, onSave, onClose, keepOpenOnSave }) {
@@ -89,13 +89,13 @@ function PromptModal({ initial, documents, onSave, onClose, keepOpenOnSave }) {
         {err && <p style={s.errMsg}>{err}</p>}
         {successMsg && <p style={s.successMsg}>{successMsg}</p>}
 
-        <label style={s.label}>プロンプト名 <span style={{ color: '#e53e3e' }}>*</span></label>
+        <label style={s.label}>プロンプト名 <span style={{ color: 'var(--red)' }}>*</span></label>
         <input style={s.input} value={name} onChange={e => setName(e.target.value)} placeholder="例：相続税・論点型" maxLength={50} />
 
         <label style={s.label}>参照資料（複数選択可）</label>
         <div style={s.checkboxList}>
           {documents.length === 0
-            ? <span style={{ fontSize: '12px', color: '#aaa' }}>/app/documents/ に資料ファイルがありません</span>
+            ? <span style={{ fontSize: '12px', color: 'var(--text-faint)' }}>/app/documents/ に資料ファイルがありません</span>
             : documents.map(doc => (
               <label key={doc} style={s.checkboxRow}>
                 <input type="checkbox" checked={selectedDocs.includes(doc)} onChange={() => toggleDoc(doc)} />
@@ -110,7 +110,7 @@ function PromptModal({ initial, documents, onSave, onClose, keepOpenOnSave }) {
           ツイート作成画面に表示する
         </label>
 
-        <label style={s.label}>プロンプト本文 <span style={{ color: '#e53e3e' }}>*</span><span style={s.hint}>入力した内容がそのまま保存されます（#コメント可）。本文の前に必ず「[prompt]」の行を書いてください（無いと保存できません）。論点リスト・型リストを使う場合は「[prompt]」より前に「topics =」「types =」（1行1項目、インデント）を書きます</span></label>
+        <label style={s.label}>プロンプト本文 <span style={{ color: 'var(--red)' }}>*</span><span style={s.hint}>入力した内容がそのまま保存されます（#コメント可）。本文の前に必ず「[prompt]」の行を書いてください（無いと保存できません）。論点リスト・型リストを使う場合は「[prompt]」より前に「topics =」「types =」（1行1項目、インデント）を書きます</span></label>
         {topicWarning && <p style={s.warnMsg}>⚠ 本文に {'{topic}'} がありますが、論点リストが空です</p>}
         {typeWarning && <p style={s.warnMsg}>⚠ 本文に {'{type}'} がありますが、型リストが空です</p>}
         <textarea style={s.textarea} value={body} onChange={e => setBody(e.target.value)} spellCheck={false} />
@@ -211,7 +211,7 @@ export default function PromptManage() {
     }
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div style={s.page}>

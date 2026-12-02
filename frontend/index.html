@@ -4,9 +4,107 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>xpost</title>
+    <script>
+      // 画面の色（ライト／ダーク）を描画前に決めて、読み込み時のちらつきを防ぐ。
+      // 設定値と切り替え処理は src/utils/theme.js と同じ（キー名・値を揃えること）
+      (function () {
+        var pref = 'light'
+        try { pref = localStorage.getItem('xpost-theme') || 'light' } catch (e) {}
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      })()
+    </script>
     <style>
+      /* 画面の色はすべてここの変数で指定する（ライトの値は従来の色と同じ） */
+      :root {
+        color-scheme: light;
+        --bg: #f5f5f5;
+        --surface: #fff;
+        --surface-2: #f0f0f0;
+        --surface-subtle: #f8f9fa;
+        --surface-subtle-2: #f9f9f9;
+        --surface-subtle-3: #f9f9fb;
+        --surface-subtle-4: #f7f9fc;
+        --surface-subtle-5: #f7f7f9;
+        --accent-bg: #ebf4ff;
+        --selected-bg: #f0fdf4;
+        --primary: #1a1a2e;
+        --primary-text: #1a1a2e;
+        --nav-bg: #1a1a2e;
+        --nav-active: #16213e;
+        --text: #333;
+        --text-2: #555;
+        --text-3: #666;
+        --text-slate: #4a5568;
+        --text-muted: #888;
+        --text-light: #999;
+        --text-faint: #aaa;
+        --text-gray: #718096;
+        --border: #e0e0e0;
+        --border-input: #ddd;
+        --border-soft: #eee;
+        --border-cool: #dee2e6;
+        --border-blue: #d0dce8;
+        --border-strong: #ccc;
+        --border-slate: #cbd5e0;
+        --border-dark: #aaa;
+        --border-faint: #f0f0f0;
+        --red: #e53e3e;
+        --danger: #dc3545;
+        --red-dark: #c53030;
+        --blue: #2b6cb0;
+        --green: #38a169;
+        --success: #198754;
+        --orange: #dd8800;
+        --orange-dark: #c05621;
+        --purple: #805ad5;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #121218;
+        --surface: #1e1e27;
+        --surface-2: #2a2a35;
+        --surface-subtle: #25252f;
+        --surface-subtle-2: #25252f;
+        --surface-subtle-3: #25252f;
+        --surface-subtle-4: #232a38;
+        --surface-subtle-5: #25252f;
+        --accent-bg: #1e3150;
+        --selected-bg: #173826;
+        --primary: #3d4f8f;
+        --primary-text: #a9b8f0;
+        --nav-bg: #0b0b14;
+        --nav-active: #26315a;
+        --text: #e6e6ea;
+        --text-2: #c8c8d0;
+        --text-3: #b8b8c2;
+        --text-slate: #c3cad6;
+        --text-muted: #9c9ca8;
+        --text-light: #93939f;
+        --text-faint: #85858f;
+        --text-gray: #a0aabb;
+        --border: #34343f;
+        --border-input: #3c3c48;
+        --border-soft: #2e2e38;
+        --border-cool: #34343f;
+        --border-blue: #2f4466;
+        --border-strong: #4a4a57;
+        --border-slate: #4a5160;
+        --border-dark: #5a5a66;
+        --border-faint: #2a2a33;
+        --red: #fc8181;
+        --danger: #f1707d;
+        --red-dark: #f56565;
+        --blue: #63b3ed;
+        --green: #68d391;
+        --success: #5cc98d;
+        --orange: #f6ad55;
+        --orange-dark: #ed8936;
+        --purple: #b794f4;
+      }
+      :root[data-theme="dark"] a { color: #63b3ed; }
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
     </style>
   </head>
   <body>

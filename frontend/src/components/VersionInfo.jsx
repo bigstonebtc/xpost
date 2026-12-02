@@ -8,17 +8,17 @@ export function formatVersion(v) {
 }
 
 const s = {
-  card: { background: '#fff', borderRadius: '8px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
+  card: { background: 'var(--surface)', borderRadius: '8px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
   title: { fontSize: '15px', fontWeight: 'bold', marginBottom: '10px' },
   version: { fontSize: '22px', fontWeight: 'bold' },
-  date: { fontSize: '13px', color: '#888', marginLeft: '8px' },
-  item: { borderTop: '1px solid #eee', padding: '10px 0' },
-  meta: { fontSize: '12px', color: '#888', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
-  tag: { fontSize: '11px', background: '#ebf4ff', color: '#2b6cb0', borderRadius: '4px', padding: '1px 6px', fontWeight: 'bold' },
+  date: { fontSize: '13px', color: 'var(--text-muted)', marginLeft: '8px' },
+  item: { borderTop: '1px solid var(--border-soft)', padding: '10px 0' },
+  meta: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
+  tag: { fontSize: '11px', background: 'var(--accent-bg)', color: 'var(--blue)', borderRadius: '4px', padding: '1px 6px', fontWeight: 'bold' },
   subject: { fontSize: '14px', lineHeight: '1.5', wordBreak: 'break-word' },
-  body: { fontSize: '13px', color: '#555', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: '6px' },
-  toggle: { fontSize: '12px', color: '#2b6cb0', background: 'none', border: 'none', padding: 0, cursor: 'pointer', marginTop: '4px' },
-  muted: { fontSize: '13px', color: '#999' },
+  body: { fontSize: '13px', color: 'var(--text-2)', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: '6px' },
+  toggle: { fontSize: '12px', color: 'var(--blue)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', marginTop: '4px' },
+  muted: { fontSize: '13px', color: 'var(--text-light)' },
 }
 
 function HistoryItem({ item }) {
@@ -53,7 +53,7 @@ export default function VersionInfo() {
 
   return (
     <div>
-      {err && <p style={{ color: '#e53e3e', fontSize: '13px' }}>{err}</p>}
+      {err && <p style={{ color: 'var(--red)', fontSize: '13px' }}>{err}</p>}
       <div style={s.card}>
         <div style={s.title}>Version</div>
         {version ? (

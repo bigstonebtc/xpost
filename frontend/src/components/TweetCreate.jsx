@@ -6,16 +6,16 @@ const s = {
   page: { paddingBottom: '40px' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '20px' },
   title: { fontSize: '18px', fontWeight: 'bold' },
-  manageLink: { padding: '8px 16px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px', textDecoration: 'none', display: 'inline-block' },
-  card: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px', marginBottom: '12px' },
-  usage: { fontSize: '12px', color: '#888', marginBottom: '16px' },
+  manageLink: { padding: '8px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px', textDecoration: 'none', display: 'inline-block' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px', marginBottom: '12px' },
+  usage: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' },
   cardHeader: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' },
   cardTitle: { fontSize: '16px', fontWeight: 'bold', flex: 1 },
-  docList: { fontSize: '12px', color: '#888', marginBottom: '12px' },
+  docList: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' },
   genBtn: { padding: '7px 14px', background: '#38a169', color: '#fff', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' },
-  genResult: { fontSize: '13px', color: '#38a169', marginTop: '8px' },
-  genError: { fontSize: '13px', color: '#e53e3e', marginTop: '8px' },
-  empty: { color: '#999', textAlign: 'center', marginTop: '40px' },
+  genResult: { fontSize: '13px', color: 'var(--green)', marginTop: '8px' },
+  genError: { fontSize: '13px', color: 'var(--red)', marginTop: '8px' },
+  empty: { color: 'var(--text-light)', textAlign: 'center', marginTop: '40px' },
 }
 
 function PromptCard({ prompt }) {
@@ -80,7 +80,7 @@ export default function TweetCreate() {
     return () => clearInterval(interval)
   }, [])
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div style={s.page}>

@@ -3,24 +3,24 @@ import { api } from '../api'
 
 const styles = {
   topBar: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' },
-  fetchBtn: { padding: '8px 16px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  debugBtn: { padding: '8px 14px', background: '#fff', color: '#555', border: '1px solid #ccc', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' },
-  nextFetch: { fontSize: '13px', color: '#666' },
-  debugBox: { background: '#f8f9fa', border: '1px solid #dee2e6', borderRadius: '6px', padding: '12px', marginBottom: '16px', fontSize: '12px', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '300px', overflowY: 'auto' },
-  card: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
+  fetchBtn: { padding: '8px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  debugBtn: { padding: '8px 14px', background: 'var(--surface)', color: 'var(--text-2)', border: '1px solid var(--border-strong)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' },
+  nextFetch: { fontSize: '13px', color: 'var(--text-3)' },
+  debugBox: { background: 'var(--surface-subtle)', border: '1px solid var(--border-cool)', borderRadius: '6px', padding: '12px', marginBottom: '16px', fontSize: '12px', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '300px', overflowY: 'auto' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
   cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' },
   cardTitle: { fontWeight: 'bold', fontSize: '15px', flex: 1, marginRight: '8px', lineHeight: '1.4' },
-  cardMeta: { fontSize: '12px', color: '#888', whiteSpace: 'nowrap' },
-  tweetBox: { background: '#f8f9fa', border: '1px solid #dee2e6', borderRadius: '6px', padding: '12px', marginTop: '10px', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-all' },
+  cardMeta: { fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' },
+  tweetBox: { background: 'var(--surface-subtle)', border: '1px solid var(--border-cool)', borderRadius: '6px', padding: '12px', marginTop: '10px', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-all' },
   charCount: { fontSize: '12px', textAlign: 'right', marginTop: '4px' },
-  charCountOk: { color: '#888' },
-  charCountOver: { color: '#dc3545', fontWeight: 'bold' },
+  charCountOk: { color: 'var(--text-muted)' },
+  charCountOver: { color: 'var(--danger)', fontWeight: 'bold' },
   actions: { display: 'flex', gap: '8px', marginTop: '12px' },
-  btnPrimary: { padding: '6px 14px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
-  btnSecondary: { padding: '6px 14px', background: '#fff', color: '#333', border: '1px solid #ccc', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
-  btnDanger: { padding: '6px 14px', background: '#fff', color: '#dc3545', border: '1px solid #dc3545', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
-  empty: { textAlign: 'center', color: '#888', padding: '40px 0', fontSize: '14px' },
-  errMsg: { color: '#dc3545', fontSize: '13px', marginTop: '8px' },
+  btnPrimary: { padding: '6px 14px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
+  btnSecondary: { padding: '6px 14px', background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
+  btnDanger: { padding: '6px 14px', background: 'var(--surface)', color: 'var(--danger)', border: '1px solid var(--danger)', borderRadius: '5px', cursor: 'pointer', fontSize: '13px' },
+  empty: { textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0', fontSize: '14px' },
+  errMsg: { color: 'var(--danger)', fontSize: '13px', marginTop: '8px' },
 }
 
 const X_URL_CHARS = 23
@@ -179,7 +179,7 @@ export default function News() {
     }
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div>
@@ -191,7 +191,7 @@ export default function News() {
         <button style={styles.debugBtn} onClick={handleDebug} disabled={debugging}>
           {debugging ? '診断中...' : 'RSS診断'}
         </button>
-        <button style={{ ...styles.debugBtn, color: '#e53e3e', borderColor: '#e53e3e' }} onClick={handleClearAiSkipped}>
+        <button style={{ ...styles.debugBtn, color: 'var(--red)', borderColor: 'var(--red)' }} onClick={handleClearAiSkipped}>
           AI却下リセット
         </button>
         <span style={styles.nextFetch}>未確認: {items.length}件</span>
@@ -232,7 +232,7 @@ export default function News() {
                 <CharCounter text={item.tweet_text} />
               </>
             ) : (
-              <div style={{ color: '#888', fontSize: '13px', marginTop: '8px' }}>ツイート未生成</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '8px' }}>ツイート未生成</div>
             )}
 
             <div style={styles.actions}>

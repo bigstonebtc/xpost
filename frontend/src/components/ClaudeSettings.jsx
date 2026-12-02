@@ -2,19 +2,19 @@ import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api'
 
 const styles = {
-  section: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
-  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid #eee' },
-  row: { padding: '12px 0', borderBottom: '1px solid #f0f0f0' },
+  section: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
+  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid var(--border-soft)' },
+  row: { padding: '12px 0', borderBottom: '1px solid var(--border-faint)' },
   rowLast: { padding: '12px 0' },
   label: { fontSize: '14px', marginBottom: '10px', fontWeight: '500' },
   inputRow: { display: 'flex', alignItems: 'center', gap: '10px' },
-  input: { width: '120px', padding: '7px 10px', border: '1px solid #aaa', borderRadius: '4px', fontSize: '14px' },
-  unit: { fontSize: '13px', color: '#555' },
+  input: { width: '120px', padding: '7px 10px', border: '1px solid var(--border-dark)', borderRadius: '4px', fontSize: '14px' },
+  unit: { fontSize: '13px', color: 'var(--text-2)' },
   btnRow: { display: 'flex', gap: '8px', marginTop: '14px' },
-  saveBtn: { padding: '8px 20px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  cancelBtn: { padding: '8px 16px', background: '#fff', color: '#718096', border: '1px solid #ccc', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  errMsg: { color: '#dc3545', fontSize: '13px', marginTop: '8px' },
-  successMsg: { color: '#198754', fontSize: '13px', marginTop: '8px' },
+  saveBtn: { padding: '8px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  cancelBtn: { padding: '8px 16px', background: 'var(--surface)', color: 'var(--text-gray)', border: '1px solid var(--border-strong)', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  errMsg: { color: 'var(--danger)', fontSize: '13px', marginTop: '8px' },
+  successMsg: { color: 'var(--success)', fontSize: '13px', marginTop: '8px' },
 }
 
 export default function ClaudeSettings() {
@@ -62,7 +62,7 @@ export default function ClaudeSettings() {
     setMsg({ type: '', text: '' })
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div style={styles.section}>

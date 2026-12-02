@@ -14,17 +14,18 @@ import ApiKeySettings from './components/ApiKeySettings'
 import PostSettings from './components/PostSettings'
 import ClaudeSettings from './components/ClaudeSettings'
 import VersionInfo, { formatVersion } from './components/VersionInfo'
+import DisplaySettings from './components/DisplaySettings'
 
 const styles = {
-  nav: { background: '#1a1a2e', color: '#fff', padding: '12px 16px', display: 'flex', gap: '20px', alignItems: 'center' },
+  nav: { background: 'var(--nav-bg)', color: '#fff', padding: '12px 16px', display: 'flex', gap: '20px', alignItems: 'center' },
   navTitle: { fontWeight: 'bold', fontSize: '16px', flex: 1 },
   navLink: { color: '#aaa', textDecoration: 'none', fontSize: '14px', padding: '4px 8px', borderRadius: '4px' },
-  navLinkActive: { color: '#fff', background: '#16213e' },
+  navLinkActive: { color: '#fff', background: 'var(--nav-active)' },
   container: { maxWidth: '600px', margin: '0 auto', padding: '16px' },
-  footer: { textAlign: 'center', fontSize: '11px', color: '#aaa', padding: '8px 16px 24px' },
-  loginBox: { maxWidth: '320px', margin: '80px auto', padding: '32px', background: '#fff', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' },
-  input: { width: '100%', padding: '10px', marginBottom: '12px', border: '1px solid #ddd', borderRadius: '6px', fontSize: '16px' },
-  btn: { width: '100%', padding: '10px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '16px', cursor: 'pointer' },
+  footer: { textAlign: 'center', fontSize: '11px', color: 'var(--text-faint)', padding: '8px 16px 24px' },
+  loginBox: { maxWidth: '320px', margin: '80px auto', padding: '32px', background: 'var(--surface)', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' },
+  input: { width: '100%', padding: '10px', marginBottom: '12px', border: '1px solid var(--border-input)', borderRadius: '6px', fontSize: '16px' },
+  btn: { width: '100%', padding: '10px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '16px', cursor: 'pointer' },
 }
 
 function Login({ onLogin }) {
@@ -63,8 +64,8 @@ const navLinkStyle = ({ isActive }) => ({
 
 const tabStyle = (active) => ({
   padding: '8px 18px',
-  background: active ? '#1a1a2e' : '#f0f0f0',
-  color: active ? '#fff' : '#555',
+  background: active ? 'var(--primary)' : 'var(--surface-2)',
+  color: active ? '#fff' : 'var(--text-2)',
   border: 'none',
   borderRadius: '6px 6px 0 0',
   cursor: 'pointer',
@@ -75,7 +76,7 @@ const tabStyle = (active) => ({
 function SettingsLayout({ legacyNewsEnabled }) {
   return (
     <div>
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '0', borderBottom: '2px solid #1a1a2e' }}>
+      <div style={{ display: 'flex', gap: '4px', marginBottom: '0', borderBottom: '2px solid var(--primary-text)' }}>
         <NavLink to="/settings" end style={{ textDecoration: 'none' }}>
           {({ isActive }) => <button style={tabStyle(isActive)}>投稿設定</button>}
         </NavLink>
@@ -90,6 +91,9 @@ function SettingsLayout({ legacyNewsEnabled }) {
         <NavLink to="/settings/claude" style={{ textDecoration: 'none' }}>
           {({ isActive }) => <button style={tabStyle(isActive)}>課金統計</button>}
         </NavLink>
+        <NavLink to="/settings/display" style={{ textDecoration: 'none' }}>
+          {({ isActive }) => <button style={tabStyle(isActive)}>表示</button>}
+        </NavLink>
         <NavLink to="/settings/ver" style={{ textDecoration: 'none' }}>
           {({ isActive }) => <button style={tabStyle(isActive)}>ver</button>}
         </NavLink>
@@ -100,6 +104,7 @@ function SettingsLayout({ legacyNewsEnabled }) {
           {legacyNewsEnabled && <Route path="news" element={<NewsSettings />} />}
           <Route path="api" element={<ApiKeySettings />} />
           <Route path="claude" element={<ClaudeSettings />} />
+          <Route path="display" element={<DisplaySettings />} />
           <Route path="ver" element={<VersionInfo />} />
         </Routes>
       </div>

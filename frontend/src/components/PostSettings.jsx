@@ -3,22 +3,22 @@ import { api } from '../api'
 import { formatJst } from '../utils/jst'
 
 const styles = {
-  section: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
-  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid #eee' },
-  saveBtn: { marginTop: '14px', padding: '8px 20px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  section: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
+  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid var(--border-soft)' },
+  saveBtn: { marginTop: '14px', padding: '8px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
   radioRow: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px 0' },
   radioLabel: { display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '14px' },
-  radioDesc: { fontSize: '12px', color: '#888', marginTop: '2px' },
-  errMsg: { color: '#dc3545', fontSize: '13px', marginTop: '8px' },
-  successMsg: { color: '#198754', fontSize: '13px', marginTop: '8px' },
+  radioDesc: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' },
+  errMsg: { color: 'var(--danger)', fontSize: '13px', marginTop: '8px' },
+  successMsg: { color: 'var(--success)', fontSize: '13px', marginTop: '8px' },
   statusRow: { display: 'flex', gap: '8px', fontSize: '14px', marginBottom: '6px' },
-  statusLabel: { color: '#888', minWidth: '110px' },
-  badgeOk: { color: '#198754', fontWeight: 'bold' },
-  badgeErr: { color: '#dc3545', fontWeight: 'bold' },
+  statusLabel: { color: 'var(--text-muted)', minWidth: '110px' },
+  badgeOk: { color: 'var(--success)', fontWeight: 'bold' },
+  badgeErr: { color: 'var(--danger)', fontWeight: 'bold' },
   btnRow: { display: 'flex', gap: '8px', marginTop: '14px' },
-  secondaryBtn: { padding: '8px 16px', background: '#fff', color: '#1a1a2e', border: '1px solid #ccc', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
-  note: { fontSize: '12px', color: '#888', marginTop: '10px', lineHeight: '1.6' },
-  warnBadge: { color: '#dd8800', fontWeight: 'bold' },
+  secondaryBtn: { padding: '8px 16px', background: 'var(--surface)', color: 'var(--primary-text)', border: '1px solid var(--border-strong)', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  note: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '10px', lineHeight: '1.6' },
+  warnBadge: { color: 'var(--orange)', fontWeight: 'bold' },
 }
 
 // 予約範囲：明日から何日間か（今日は含まない）
@@ -176,7 +176,7 @@ export default function PostSettings() {
     }
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div>
@@ -190,7 +190,7 @@ export default function PostSettings() {
             ? <span style={torStatus.tor_connected ? styles.badgeOk : styles.badgeErr}>
                 {torStatus.tor_connected ? 'Active' : 'Error'}
               </span>
-            : <span style={{ color: '#888' }}>{torChecking ? '確認中...' : '未確認'}</span>}
+            : <span style={{ color: 'var(--text-muted)' }}>{torChecking ? '確認中...' : '未確認'}</span>}
         </div>
         <div style={styles.statusRow}>
           <span style={styles.statusLabel}>Exit IP:</span>
@@ -217,7 +217,7 @@ export default function PostSettings() {
 
       <div style={styles.section}>
         <div style={styles.sectionTitle}>Posting Mode</div>
-        <p style={{ fontSize: '13px', color: '#555', marginBottom: '4px' }}>
+        <p style={{ fontSize: '13px', color: 'var(--text-2)', marginBottom: '4px' }}>
           現在の設定：{postingMode === 'tor' ? 'Tor Mode' : 'Direct Mode'}
         </p>
         <div style={styles.radioRow}>
@@ -249,7 +249,7 @@ export default function PostSettings() {
 
       <div style={styles.section}>
         <div style={styles.sectionTitle}>キュー設定</div>
-        <div style={{ padding: '12px 0', borderBottom: '1px solid #f0f0f0', marginBottom: '4px' }}>
+        <div style={{ padding: '12px 0', borderBottom: '1px solid var(--border-faint)', marginBottom: '4px' }}>
           <div style={{ fontSize: '14px', marginBottom: '10px', fontWeight: '500' }}>1日のSchedule投稿上限</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <input
@@ -258,11 +258,11 @@ export default function PostSettings() {
               step="1"
               value={dailyLimit}
               onChange={e => setDailyLimit(e.target.value)}
-              style={{ width: '80px', padding: '7px 10px', border: '1px solid #aaa', borderRadius: '4px', fontSize: '14px' }}
+              style={{ width: '80px', padding: '7px 10px', border: '1px solid var(--border-dark)', borderRadius: '4px', fontSize: '14px' }}
             />
-            <span style={{ fontSize: '13px', color: '#555' }}>件</span>
+            <span style={{ fontSize: '13px', color: 'var(--text-2)' }}>件</span>
           </div>
-          <p style={{ fontSize: '12px', color: '#888', marginTop: '6px', marginBottom: '0' }}>
+          <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px', marginBottom: '0' }}>
             ※ Post nowでの投稿はカウントされません。土日はこの値から3件引いた件数（最低1件）が上限になります。
           </p>
           {limitMsg.text && <p style={limitMsg.type === 'ok' ? styles.successMsg : styles.errMsg}>{limitMsg.text}</p>}
@@ -273,17 +273,17 @@ export default function PostSettings() {
         <div style={{ padding: '12px 0' }}>
           <div style={{ fontSize: '14px', marginBottom: '10px', fontWeight: '500' }}>予約範囲</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '13px', color: '#555' }}>明日から</span>
+            <span style={{ fontSize: '13px', color: 'var(--text-2)' }}>明日から</span>
             <select
               value={scheduleDaysAhead}
               onChange={e => setScheduleDaysAhead(e.target.value)}
-              style={{ padding: '7px 10px', border: '1px solid #aaa', borderRadius: '4px', fontSize: '14px' }}
+              style={{ padding: '7px 10px', border: '1px solid var(--border-dark)', borderRadius: '4px', fontSize: '14px' }}
             >
               {SCHEDULE_DAYS_AHEAD_OPTIONS.map(n => (
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
-            <span style={{ fontSize: '13px', color: '#555' }}>日間にランダム投稿（今日は含まない）</span>
+            <span style={{ fontSize: '13px', color: 'var(--text-2)' }}>日間にランダム投稿（今日は含まない）</span>
           </div>
           <p style={styles.note}>
             明日から{SCHEDULE_DAYS_AHEAD_MIN}〜{SCHEDULE_DAYS_AHEAD_MAX}日間の範囲で選べます。選んだ日数の間の、日中（JST 7:00〜19:59）のランダムなタイミングに投稿します（例：「明日から 3 日間」なら明日・明後日・3日後）。今日には予約されません。日ごとの件数は空き枠に応じて自動的に平準化されます（土日は上限が少なくなります）。
@@ -292,7 +292,7 @@ export default function PostSettings() {
         <button style={styles.saveBtn} onClick={save} disabled={saving}>
           {saving ? '保存中...' : '保存'}
         </button>
-        <div style={{ padding: '16px 0 0', borderTop: '1px solid #f0f0f0', marginTop: '16px' }}>
+        <div style={{ padding: '16px 0 0', borderTop: '1px solid var(--border-faint)', marginTop: '16px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
             <input
               type="checkbox"

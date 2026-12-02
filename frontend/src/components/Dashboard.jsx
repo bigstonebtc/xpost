@@ -20,15 +20,15 @@ function formatTokens(n) {
 }
 
 const styles = {
-  card: { background: '#fff', borderRadius: '8px', padding: '20px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
-  clickableCard: { background: '#fff', borderRadius: '8px', padding: '20px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textDecoration: 'none', display: 'block', color: 'inherit' },
-  label: { fontSize: '13px', color: '#888', marginBottom: '6px' },
-  value: { fontSize: '32px', fontWeight: 'bold', color: '#1a1a2e' },
-  valueSmall: { fontSize: '18px', fontWeight: 'bold', color: '#1a1a2e' },
-  subRows: { marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f0f0f0', display: 'flex', flexDirection: 'column', gap: '8px' },
+  card: { background: 'var(--surface)', borderRadius: '8px', padding: '20px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
+  clickableCard: { background: 'var(--surface)', borderRadius: '8px', padding: '20px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)', textDecoration: 'none', display: 'block', color: 'inherit' },
+  label: { fontSize: '13px', color: 'var(--text-muted)', marginBottom: '6px' },
+  value: { fontSize: '32px', fontWeight: 'bold', color: 'var(--primary-text)' },
+  valueSmall: { fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-text)' },
+  subRows: { marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-faint)', display: 'flex', flexDirection: 'column', gap: '8px' },
   subRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', textDecoration: 'none', color: 'inherit', padding: '4px 0' },
-  subLabel: { fontSize: '13px', color: '#666' },
-  subValue: { fontSize: '15px', fontWeight: 'bold', color: '#1a1a2e' },
+  subLabel: { fontSize: '13px', color: 'var(--text-3)' },
+  subValue: { fontSize: '15px', fontWeight: 'bold', color: 'var(--primary-text)' },
 }
 
 export default function Dashboard() {

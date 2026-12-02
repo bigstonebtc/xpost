@@ -7,16 +7,16 @@ const s = {
   page: { paddingBottom: '40px' },
   header: { marginTop: '20px', marginBottom: '16px' },
   title: { fontSize: '18px', fontWeight: 'bold' },
-  card: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
-  label: { fontSize: '13px', color: '#888', marginBottom: '6px' },
-  textarea: { width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '6px', fontSize: '15px', lineHeight: '1.6', resize: 'vertical', minHeight: '340px', fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: '12px' },
-  select: { width: '100%', padding: '8px', border: '1px solid #ddd', borderRadius: '6px', fontSize: '14px', marginBottom: '12px', boxSizing: 'border-box' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
+  label: { fontSize: '13px', color: 'var(--text-muted)', marginBottom: '6px' },
+  textarea: { width: '100%', padding: '10px', border: '1px solid var(--border-input)', borderRadius: '6px', fontSize: '15px', lineHeight: '1.6', resize: 'vertical', minHeight: '340px', fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: '12px' },
+  select: { width: '100%', padding: '8px', border: '1px solid var(--border-input)', borderRadius: '6px', fontSize: '14px', marginBottom: '12px', boxSizing: 'border-box' },
   btn: (color) => ({ padding: '8px 18px', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', background: color, color: '#fff' }),
   btnDisabled: { opacity: 0.5, cursor: 'not-allowed' },
   resultTitle: { fontSize: '14px', fontWeight: 'bold', marginBottom: '8px' },
-  costInfo: { fontSize: '12px', color: '#888', marginBottom: '8px' },
-  error: { fontSize: '14px', color: '#e53e3e', marginBottom: '16px' },
-  empty: { color: '#999', textAlign: 'center', marginTop: '40px' },
+  costInfo: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' },
+  error: { fontSize: '14px', color: 'var(--red)', marginBottom: '16px' },
+  empty: { color: 'var(--text-light)', textAlign: 'center', marginTop: '40px' },
 }
 
 export default function Revision() {

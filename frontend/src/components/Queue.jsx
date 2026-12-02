@@ -4,49 +4,49 @@ import { toJstDate, formatJst } from '../utils/jst'
 import { addedSegments } from '../utils/diff'
 
 const s = {
-  card: { background: '#fff', borderRadius: '8px', padding: '16px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
-  cardFailed: { border: '2px solid #e53e3e' },
-  modeInfo: { fontSize: '13px', color: '#718096', marginBottom: '16px' },
-  failedBadge: { display: 'inline-block', fontSize: '12px', color: '#e53e3e', fontWeight: 'bold', marginBottom: '8px' },
+  card: { background: 'var(--surface)', borderRadius: '8px', padding: '16px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
+  cardFailed: { border: '2px solid var(--red)' },
+  modeInfo: { fontSize: '13px', color: 'var(--text-gray)', marginBottom: '16px' },
+  failedBadge: { display: 'inline-block', fontSize: '12px', color: 'var(--red)', fontWeight: 'bold', marginBottom: '8px' },
   text: { fontSize: '15px', lineHeight: '1.6', marginBottom: '10px', whiteSpace: 'pre-wrap' },
-  meta: (over) => ({ fontSize: '12px', color: over ? '#e53e3e' : '#999', marginBottom: '8px' }),
+  meta: (over) => ({ fontSize: '12px', color: over ? 'var(--red)' : 'var(--text-light)', marginBottom: '8px' }),
   btnRow: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
   btn: (color) => ({ padding: '6px 14px', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '13px', background: color, color: '#fff', fontWeight: 'bold' }),
-  textarea: { width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '6px', fontSize: '15px', lineHeight: '1.6', resize: 'vertical', minHeight: '160px', fontFamily: 'inherit', boxSizing: 'border-box' },
-  counter: (over) => ({ fontSize: '12px', textAlign: 'right', marginBottom: '8px', color: over ? '#e53e3e' : '#888' }),
+  textarea: { width: '100%', padding: '10px', border: '1px solid var(--border-input)', borderRadius: '6px', fontSize: '15px', lineHeight: '1.6', resize: 'vertical', minHeight: '160px', fontFamily: 'inherit', boxSizing: 'border-box' },
+  counter: (over) => ({ fontSize: '12px', textAlign: 'right', marginBottom: '8px', color: over ? 'var(--red)' : 'var(--text-muted)' }),
   topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', marginTop: '20px' },
-  clearBtn: { padding: '8px 14px', background: '#fff', color: '#e53e3e', border: '1px solid #e53e3e', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' },
+  clearBtn: { padding: '8px 14px', background: 'var(--surface)', color: 'var(--red)', border: '1px solid var(--red)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' },
   rescheduleAllBtn: { padding: '8px 14px', background: '#38a169', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' },
-  scheduled: { fontSize: '12px', color: '#718096', marginTop: '6px' },
-  newsPanel: { marginTop: '10px', padding: '12px', background: '#f9f9fb', border: '1px solid #e0e0e0', borderRadius: '6px' },
+  scheduled: { fontSize: '12px', color: 'var(--text-gray)', marginTop: '6px' },
+  newsPanel: { marginTop: '10px', padding: '12px', background: 'var(--surface-subtle-3)', border: '1px solid var(--border)', borderRadius: '6px' },
   newsTitle: { fontSize: '14px', fontWeight: 'bold', marginBottom: '6px' },
-  newsMeta: { fontSize: '13px', color: '#555', marginBottom: '2px' },
+  newsMeta: { fontSize: '13px', color: 'var(--text-2)', marginBottom: '2px' },
   newsSummary: { fontSize: '13px', marginTop: '8px', marginBottom: '8px', lineHeight: '1.5' },
-  newsErr: { fontSize: '13px', color: '#e53e3e' },
-  newsCost: { fontSize: '12px', color: '#888', marginTop: '6px', marginBottom: '4px' },
+  newsErr: { fontSize: '13px', color: 'var(--red)' },
+  newsCost: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px', marginBottom: '4px' },
   newsArticle: (selected) => ({
     display: 'block',
     padding: '10px',
     marginBottom: '8px',
-    border: selected ? '2px solid #38a169' : '1px solid #e0e0e0',
+    border: selected ? '2px solid var(--green)' : '1px solid var(--border)',
     borderRadius: '6px',
-    background: selected ? '#f0fdf4' : '#fff',
+    background: selected ? 'var(--selected-bg)' : 'var(--surface)',
     cursor: 'pointer',
   }),
   newsArticleHeader: { display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  modal: { background: '#fff', padding: '20px', width: '100%', maxWidth: '420px', borderRadius: '8px' },
+  modal: { background: 'var(--surface)', padding: '20px', width: '100%', maxWidth: '420px', borderRadius: '8px' },
   modalTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '14px' },
   detailRow: { fontSize: '13px', marginBottom: '8px', lineHeight: '1.6', wordBreak: 'break-word' },
-  detailLabel: { color: '#888', marginRight: '6px' },
-  detailOriginal: { whiteSpace: 'pre-wrap', marginTop: '4px', padding: '8px', background: '#f7f7f9', borderRadius: '4px' },
-  reviewAdded: { color: '#2b6cb0' },
+  detailLabel: { color: 'var(--text-muted)', marginRight: '6px' },
+  detailOriginal: { whiteSpace: 'pre-wrap', marginTop: '4px', padding: '8px', background: 'var(--surface-subtle-5)', borderRadius: '4px' },
+  reviewAdded: { color: 'var(--blue)' },
   modeRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '16px' },
   reviewSelector: { position: 'relative', flexShrink: 0 },
-  reviewBtn: { padding: '3px 10px', background: '#fff', color: '#4a5568', border: '1px solid #cbd5e0', borderRadius: '12px', cursor: 'pointer', fontSize: '12px' },
+  reviewBtn: { padding: '3px 10px', background: 'var(--surface)', color: 'var(--text-slate)', border: '1px solid var(--border-slate)', borderRadius: '12px', cursor: 'pointer', fontSize: '12px' },
   reviewMenuOverlay: { position: 'fixed', inset: 0, zIndex: 999 },
-  reviewMenu: { position: 'absolute', right: 0, top: '100%', marginTop: '4px', background: '#fff', border: '1px solid #e0e0e0', borderRadius: '6px', boxShadow: '0 2px 8px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '180px', maxHeight: '300px', overflowY: 'auto' },
-  reviewMenuItem: (active) => ({ display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', background: active ? '#ebf4ff' : '#fff', cursor: 'pointer', fontSize: '13px', fontWeight: active ? 'bold' : 'normal' }),
+  reviewMenu: { position: 'absolute', right: 0, top: '100%', marginTop: '4px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '6px', boxShadow: '0 2px 8px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '180px', maxHeight: '300px', overflowY: 'auto' },
+  reviewMenuItem: (active) => ({ display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', background: active ? 'var(--accent-bg)' : 'var(--surface)', cursor: 'pointer', fontSize: '13px', fontWeight: active ? 'bold' : 'normal' }),
 }
 
 // 未予約カードのボタン列（最大8個）を、スマホ幅でも1行に収めて discard を常に右端に置くための縮小スタイル。
@@ -142,7 +142,7 @@ function ReviewPromptSelector({ reviewPrompt, onChange }) {
           <div style={s.reviewMenuOverlay} onClick={() => setOpen(false)} />
           <div style={s.reviewMenu}>
             {prompts == null ? (
-              <div style={{ padding: '8px 12px', fontSize: '13px', color: '#888' }}>読み込み中...</div>
+              <div style={{ padding: '8px 12px', fontSize: '13px', color: 'var(--text-muted)' }}>読み込み中...</div>
             ) : (
               <>
                 <button style={s.reviewMenuItem(current == null)} onClick={() => handleSelect(null)} disabled={saving}>なし</button>
@@ -397,7 +397,7 @@ function TweetCard({ tweet, reviewActive, onRefresh, onUpdateContent }) {
       {editing ? (
         <>
           <textarea
-            style={{ ...s.textarea, borderColor: over ? '#e53e3e' : '#ddd' }}
+            style={{ ...s.textarea, borderColor: over ? 'var(--red)' : 'var(--border-input)' }}
             value={editText}
             onChange={e => setEditText(e.target.value)}
             autoFocus
@@ -627,7 +627,7 @@ export default function Queue() {
           <ReviewPromptSelector reviewPrompt={reviewPrompt} onChange={setReviewPrompt} />
         </div>
       )}
-      {tweets.length === 0 && <p style={{ color: '#999', textAlign: 'center', marginTop: '40px' }}>キューが空です</p>}
+      {tweets.length === 0 && <p style={{ color: 'var(--text-light)', textAlign: 'center', marginTop: '40px' }}>キューが空です</p>}
       {tweets.map(t => <TweetCard key={t.id} tweet={t} reviewActive={!!reviewPrompt} onRefresh={load} onUpdateContent={handleUpdateContent} />)}
     </div>
   )

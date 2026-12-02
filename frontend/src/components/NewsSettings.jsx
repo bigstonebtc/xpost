@@ -3,38 +3,38 @@ import { api } from '../api'
 
 
 const styles = {
-  section: { background: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
-  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid #eee' },
-  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid #f0f0f0' },
+  section: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px', marginBottom: '20px' },
+  sectionTitle: { fontSize: '16px', fontWeight: 'bold', marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid var(--border-soft)' },
+  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--border-faint)' },
   rowLabel: { fontSize: '14px', fontWeight: '500' },
-  rowMeta: { fontSize: '12px', color: '#888', marginTop: '2px' },
+  rowMeta: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' },
   toggle: { cursor: 'pointer', flexShrink: 0, marginLeft: '12px', marginTop: '2px' },
-  urlInput: { width: '100%', marginTop: '6px', padding: '5px 8px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace', color: '#555', boxSizing: 'border-box' },
-  nameInput: { width: '100%', marginTop: '6px', padding: '5px 8px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '13px', boxSizing: 'border-box' },
-  saveBtn: { marginTop: '14px', padding: '8px 20px', background: '#1a1a2e', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
+  urlInput: { width: '100%', marginTop: '6px', padding: '5px 8px', border: '1px solid var(--border-input)', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace', color: 'var(--text-2)', boxSizing: 'border-box' },
+  nameInput: { width: '100%', marginTop: '6px', padding: '5px 8px', border: '1px solid var(--border-input)', borderRadius: '4px', fontSize: '13px', boxSizing: 'border-box' },
+  saveBtn: { marginTop: '14px', padding: '8px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' },
   addBtn: { marginBottom: '14px', padding: '7px 16px', background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' },
-  editBtn: { padding: '4px 10px', background: '#fff', color: '#2b6cb0', border: '1px solid #2b6cb0', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
-  deleteBtn: { padding: '4px 10px', background: '#fff', color: '#e53e3e', border: '1px solid #e53e3e', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
-  cancelBtn: { padding: '4px 10px', background: '#fff', color: '#718096', border: '1px solid #718096', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
+  editBtn: { padding: '4px 10px', background: 'var(--surface)', color: 'var(--blue)', border: '1px solid var(--blue)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
+  deleteBtn: { padding: '4px 10px', background: 'var(--surface)', color: 'var(--red)', border: '1px solid var(--red)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
+  cancelBtn: { padding: '4px 10px', background: 'var(--surface)', color: 'var(--text-gray)', border: '1px solid var(--text-gray)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
   doneBtn: { padding: '4px 10px', background: '#38a169', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', marginLeft: '6px' },
-  addForm: { background: '#f7f9fc', border: '1px solid #d0dce8', borderRadius: '6px', padding: '14px', marginBottom: '14px' },
-  addFormTitle: { fontSize: '13px', fontWeight: 'bold', marginBottom: '10px', color: '#2b6cb0' },
+  addForm: { background: 'var(--surface-subtle-4)', border: '1px solid var(--border-blue)', borderRadius: '6px', padding: '14px', marginBottom: '14px' },
+  addFormTitle: { fontSize: '13px', fontWeight: 'bold', marginBottom: '10px', color: 'var(--blue)' },
   addFormRow: { display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' },
-  addFormLabel: { fontSize: '12px', color: '#555', width: '60px', flexShrink: 0 },
-  addFormInput: { flex: 1, padding: '5px 8px', border: '1px solid #ccc', borderRadius: '4px', fontSize: '13px', boxSizing: 'border-box' },
-  presetBadge: { fontSize: '10px', color: '#999', background: '#f0f0f0', borderRadius: '3px', padding: '1px 5px', marginLeft: '6px' },
-  slotRow: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0', borderBottom: '1px solid #f0f0f0' },
+  addFormLabel: { fontSize: '12px', color: 'var(--text-2)', width: '60px', flexShrink: 0 },
+  addFormInput: { flex: 1, padding: '5px 8px', border: '1px solid var(--border-strong)', borderRadius: '4px', fontSize: '13px', boxSizing: 'border-box' },
+  presetBadge: { fontSize: '10px', color: 'var(--text-light)', background: 'var(--surface-2)', borderRadius: '3px', padding: '1px 5px', marginLeft: '6px' },
+  slotRow: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0', borderBottom: '1px solid var(--border-faint)' },
   slotLabel: { fontSize: '14px', width: '70px' },
-  select: { padding: '4px 8px', border: '1px solid #ccc', borderRadius: '4px', fontSize: '14px' },
-  limitRow: { display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid #f0f0f0', marginBottom: '4px' },
+  select: { padding: '4px 8px', border: '1px solid var(--border-strong)', borderRadius: '4px', fontSize: '14px' },
+  limitRow: { display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid var(--border-faint)', marginBottom: '4px' },
   limitLabel: { fontSize: '14px', flex: 1 },
-  promptArea: { width: '100%', minHeight: '200px', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '13px', fontFamily: 'monospace', lineHeight: '1.6', resize: 'vertical', boxSizing: 'border-box' },
-  promptHint: { fontSize: '12px', color: '#888', marginTop: '6px' },
+  promptArea: { width: '100%', minHeight: '200px', padding: '10px', border: '1px solid var(--border-strong)', borderRadius: '6px', fontSize: '13px', fontFamily: 'monospace', lineHeight: '1.6', resize: 'vertical', boxSizing: 'border-box' },
+  promptHint: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' },
   radioRow: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px 0' },
   radioLabel: { display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '14px' },
-  radioDesc: { fontSize: '12px', color: '#888', marginTop: '2px' },
-  errMsg: { color: '#dc3545', fontSize: '13px', marginTop: '8px' },
-  successMsg: { color: '#198754', fontSize: '13px', marginTop: '8px' },
+  radioDesc: { fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' },
+  errMsg: { color: 'var(--danger)', fontSize: '13px', marginTop: '8px' },
+  successMsg: { color: 'var(--success)', fontSize: '13px', marginTop: '8px' },
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
@@ -181,7 +181,7 @@ export default function NewsSettings() {
     }
   }
 
-  if (loading) return <p style={{ color: '#888', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
+  if (loading) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '40px' }}>読み込み中...</p>
 
   return (
     <div>
@@ -235,16 +235,16 @@ export default function NewsSettings() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <span style={{ ...styles.rowLabel, color: s.is_enabled ? '#1a1a2e' : '#aaa' }}>{s.name}</span>
+                    <span style={{ ...styles.rowLabel, color: s.is_enabled ? 'var(--primary-text)' : 'var(--text-faint)' }}>{s.name}</span>
                     {s.is_preset && <span style={styles.presetBadge}>固定</span>}
                     <span style={{ ...styles.rowMeta, marginTop: 0, marginLeft: '8px' }}>{s.category}</span>
                   </div>
-                  <div style={{ fontSize: '11px', color: '#999', fontFamily: 'monospace', marginTop: '3px', wordBreak: 'break-all' }}>{s.url}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-light)', fontFamily: 'monospace', marginTop: '3px', wordBreak: 'break-all' }}>{s.url}</div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginLeft: '10px' }}>
                   <label style={{ cursor: 'pointer', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '3px' }}>
                     <input type="checkbox" checked={s.is_enabled} onChange={() => toggleEnabled(s)} />
-                    <span style={{ color: s.is_enabled ? '#38a169' : '#aaa' }}>{s.is_enabled ? 'ON' : 'OFF'}</span>
+                    <span style={{ color: s.is_enabled ? 'var(--green)' : 'var(--text-faint)' }}>{s.is_enabled ? 'ON' : 'OFF'}</span>
                   </label>
                   <button style={styles.editBtn} onClick={() => startEdit(s)}>編集</button>
                   {!s.is_preset && (
