@@ -1,13 +1,18 @@
 import logging
 import logging.handlers
+import time
 from pathlib import Path
 
 from app.paths import logs_dir
 
+# コンテナの時計は UTC なので、ログの時刻だけ日本時間（JST, UTC+9。夏時間なし）に直して書く
+_JST_OFFSET_SECONDS = 9 * 60 * 60
+
 _FORMATTER = logging.Formatter(
     "%(asctime)s [%(levelname)-5s] [%(name)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+    datefmt="%Y-%m-%d %H:%M:%S JST",
 )
+_FORMATTER.converter = lambda ts: time.gmtime(ts + _JST_OFFSET_SECONDS)
 
 _user_loggers: dict[tuple[str, str], logging.Logger] = {}
 
