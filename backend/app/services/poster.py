@@ -23,6 +23,24 @@ def invalidate_client(user_id: str) -> None:
     _clients_v1.pop(user_id, None)
 
 
+# X API の送信先ホスト。Tor 経由だと旧ホスト（api.twitter.com）は Cloudflare のチャレンジページで
+# 止められるが、api.x.com / upload.x.com は X 本体まで届く（2026-12 の調査で確認）。
+# tweepy（4.17 時点でも）は旧ホストを使うため、ここで差し替える。
+_X_API_HOST = "api.x.com"
+_X_UPLOAD_HOST = "upload.x.com"
+_LEGACY_API_PREFIX = "https://api.twitter.com/"
+
+
+class _XHostSession(requests.Session):
+    """tweepy.Client（v2）は送信先 https://api.twitter.com を処理の中に直接書いており設定で変えられないため、
+    送る直前に URL のホストだけを api.x.com に置き換える。OAuth1 の署名は置き換え後の URL で作られる。"""
+
+    def request(self, method, url, *args, **kwargs):
+        if isinstance(url, str) and url.startswith(_LEGACY_API_PREFIX):
+            url = f"https://{_X_API_HOST}/" + url[len(_LEGACY_API_PREFIX):]
+        return super().request(method, url, *args, **kwargs)
+
+
 def _get_clients(user_id: str, cfg: UserConfig) -> tuple[tweepy.Client, tweepy.API]:
     client = _clients.get(user_id)
     api_v1 = _clients_v1.get(user_id)
@@ -35,13 +53,15 @@ def _get_clients(user_id: str, cfg: UserConfig) -> tuple[tweepy.Client, tweepy.A
         access_token=cfg.x_access_token,
         access_token_secret=cfg.x_access_token_secret,
     )
+    client.session = _XHostSession()
     auth_v1 = tweepy.OAuth1UserHandler(
         cfg.x_consumer_key,
         cfg.x_consumer_secret,
         cfg.x_access_token,
         cfg.x_access_token_secret,
     )
-    api_v1 = tweepy.API(auth_v1)
+    # 画像アップロード（v1.1 media/upload）は upload_host、その他の v1.1 は host に送られる
+    api_v1 = tweepy.API(auth_v1, host=_X_API_HOST, upload_host=_X_UPLOAD_HOST)
 
     _clients[user_id] = client
     _clients_v1[user_id] = api_v1
